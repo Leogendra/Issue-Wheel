@@ -1,6 +1,6 @@
 import { TAU } from "./wheelConfig.js";
 
-const SPIN_DURATION_MS = 6500;
+const SPIN_DURATION_MS = 5500;
 const REDUCED_MOTION_DURATION_MS = 1500;
 const MIN_EXTRA_TURNS = 5;
 const RANDOM_EXTRA_TURNS = 3;
@@ -9,7 +9,7 @@ export const prefersReducedMotion = matchMedia("(prefers-reduced-motion: reduce)
 
 /** Fastest at the start and slowing down monotonically, so the speed alone tells how close the wheel is to stopping. The quartic curve spends about half of the spin crawling, which leaves time to read the labels and builds the suspense. */
 function easeOutQuartic(progress) {
-	return 1 - Math.pow(1 - progress, 4);
+	return 1 - Math.pow(1 - progress, 5);
 }
 
 /** Animates the wheel angle from startAngle by a random amount, calling onAngle(angle, progress) on every frame, progress going from 0 to 1. Resolves with the final angle. */
