@@ -13,6 +13,10 @@ const MAX_PUSH_LENGTH_PER_SPACING = 0.85;
 // Stiff enough for the tip to stay against the peg at spinning speed, with the same damping ratio as before.
 const SPRING_STIFFNESS = 3200;
 const SPRING_DAMPING = 42;
+// Between these peg rates the spring stops having the time to bring the tip back down between two pegs, until the pegs sweep it up to CARRIED_TIP_DEFLECTION, well above the pegs, whatever their spacing.
+const CARRY_START_SEGMENTS_PER_SECOND = 8;
+const CARRY_FULL_SEGMENTS_PER_SECOND = 16;
+const CARRIED_TIP_DEFLECTION = 0.30;
 const MAX_SUBSTEP_SECONDS = 1 / 240;
 
 /** A spring-loaded flapper at 3 o'clock whose tip is lifted by each passing peg, then snaps back. Purely visual: it never decides the winner. */
@@ -35,7 +39,7 @@ export class Flapper {
 
 	/** Advances the spring for the given frame, with the wheel at wheelAngle and segmentCount pegs on its rim. */
 	update(deltaSeconds, wheelAngle, segmentCount) {
-		const targetDeflection = segmentCount === 0 ? 0 : this.#computeTargetDeflection(wheelAngle, segmentCount);
+		const targetDeflection = segmentCount === 0 ? 0 : this.#computeTargetDeflection(deltaSeconds, wheelAngle, segmentCount);
 		this.#integrateSpring(deltaSeconds, targetDeflection);
 		this.#armGroup.rotation.z = -Math.asin(THREE.MathUtils.clamp(this.#deflection / FLAPPER_LENGTH, -1, 1));
 		this.#previousWheelAngle = wheelAngle;
@@ -43,9 +47,9 @@ export class Flapper {
 
 	/**
 	 * The peg just below the tip pushes it up as it approaches, then slips past: a sawtooth in the distance to that peg.
-	 * When several pegs pass within one frame the sampled position is meaningless, so the average push is used instead.
+	 * When the pegs pass too fast for the tip to fall back between two of them (or several pass within one frame, which makes the sampled position meaningless), they sweep it up instead.
 	 */
-	#computeTargetDeflection(wheelAngle, segmentCount) {
+	#computeTargetDeflection(deltaSeconds, wheelAngle, segmentCount) {
 		const segmentAngle = TAU / segmentCount;
 		const spacing = segmentAngle * FLAPPER_TIP_RADIUS;
 		const maxDeflection = Math.min(MAX_TIP_DEFLECTION, spacing * MAX_DEFLECTION_PER_SPACING);
@@ -53,11 +57,12 @@ export class Flapper {
 
 		const distanceFromPeg = (getPointerAngleInWheel(wheelAngle) % segmentAngle) * FLAPPER_TIP_RADIUS;
 		const sampledPush = Math.max(0, 1 - distanceFromPeg / pushLength);
-		const averagePush = pushLength / (2 * spacing);
 		const segmentsPerFrame = Math.abs(wheelAngle - this.#previousWheelAngle) / segmentAngle;
-		const averagingWeight = THREE.MathUtils.clamp((segmentsPerFrame - 0.5) / 0.5, 0, 1);
+		const segmentsPerSecond = deltaSeconds > 0 ? segmentsPerFrame / deltaSeconds : 0;
+		const unsampleableWeight = THREE.MathUtils.clamp((segmentsPerFrame - 0.5) / 0.5, 0, 1);
+		const carryWeight = Math.max(unsampleableWeight, THREE.MathUtils.smoothstep(segmentsPerSecond, CARRY_START_SEGMENTS_PER_SECOND, CARRY_FULL_SEGMENTS_PER_SECOND));
 
-		return maxDeflection * THREE.MathUtils.lerp(sampledPush, averagePush, averagingWeight);
+		return THREE.MathUtils.lerp(maxDeflection * sampledPush, CARRIED_TIP_DEFLECTION, carryWeight);
 	}
 
 	#integrateSpring(deltaSeconds, targetDeflection) {
