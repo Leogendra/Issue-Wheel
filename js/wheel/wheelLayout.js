@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { HUB_RADIUS, SEGMENT_GAP, COLOR_BAND_INNER_RADIUS, TAU } from "./wheelConfig.js";
 
-const BASE_BEVEL_SIZE = 0.02;
+const BASE_BEVEL_SIZE = 0.002;
 const MIN_CURVE_SEGMENTS = 2;
 const MAX_CURVE_SEGMENTS = 20;
 const CURVE_SEGMENT_ANGLE = 0.02;
