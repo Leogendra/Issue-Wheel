@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { WheelFaceBuilder } from "./WheelFaceBuilder.js";
 import { PegRing } from "./PegRing.js";
 import { Flapper } from "./Flapper.js";
+import { WinnerOutline } from "./WinnerOutline.js";
 import { CameraRig } from "./CameraRig.js";
 import { findSegmentAtPointer } from "./pointer.js";
 import { animateSpin, prefersReducedMotion } from "./spin.js";
@@ -12,6 +13,8 @@ const MAX_FRAME_SECONDS = 0.05;
 // Share of the spin spent in overview, then travelling to the close-up; the rest of the spin stays in close-up.
 const ZOOM_START_PROGRESS = 0.2;
 const ZOOM_END_PROGRESS = 0.4;
+// The ease-out leaves the wheel visually stopped well before the end of the spin: the outline appears from this progress on.
+const OUTLINE_START_PROGRESS = 0.8;
 
 /** @typedef {{ label: string, color: string }} WheelItem The text of a segment and the CSS color of its band. */
 
@@ -26,6 +29,7 @@ export class Wheel {
 	#faceBuilder = new WheelFaceBuilder();
 	#pegRing = new PegRing();
 	#flapper = new Flapper();
+	#winnerOutline = new WinnerOutline();
 	#wheelGroup = null;
 	#items = [];
 	#angle = 0;
@@ -63,6 +67,7 @@ export class Wheel {
 		this.#items = [...items];
 		this.#winnerIndex = NO_SEGMENT;
 		this.#restCloseUpTarget = 0;
+		this.#winnerOutline.hide();
 		this.#cameraRig.setSegmentCount(this.#items.length);
 		this.#buildWheel();
 	}
@@ -84,11 +89,13 @@ export class Wheel {
 		}
 		this.#isSpinning = true;
 		this.#winnerIndex = NO_SEGMENT;
+		this.#winnerOutline.hide();
 		this.#pointedIndex = findSegmentAtPointer(this.#angle, this.#items.length);
 		this.#spinStartCloseUp = this.#cameraRig.closeUpAmount;
 
 		this.#angle = await animateSpin(this.#angle, (angle, progress) => this.#applySpinFrame(angle, progress));
 		this.#winnerIndex = findSegmentAtPointer(this.#angle, this.#items.length);
+		this.#winnerOutline.show(this.#winnerIndex, this.#items.length);
 		this.#restCloseUpTarget = 1;
 		this.#isSpinning = false;
 		return this.#winnerIndex;
@@ -118,7 +125,7 @@ export class Wheel {
 		}
 
 		const wheelGroup = this.#faceBuilder.build(this.#items);
-		wheelGroup.add(this.#pegRing.create(this.#items.length));
+		wheelGroup.add(this.#pegRing.create(this.#items.length), this.#winnerOutline.create());
 		this.#wheelGroup = wheelGroup;
 		this.#tiltGroup.add(wheelGroup);
 	}
@@ -133,6 +140,9 @@ export class Wheel {
 		if (pointedIndex !== this.#pointedIndex) {
 			this.#pointedIndex = pointedIndex;
 			this.#segmentChangedHandlers.forEach((handler) => handler(pointedIndex));
+		}
+		if (progress >= OUTLINE_START_PROGRESS) {
+			this.#winnerOutline.show(pointedIndex, this.#items.length);
 		}
 	}
 
@@ -160,6 +170,7 @@ export class Wheel {
 			this.#wheelGroup.rotation.z = this.#angle;
 		}
 		this.#flapper.update(deltaSeconds, this.#angle, this.#items.length);
+		this.#winnerOutline.update(deltaSeconds);
 		if (!this.#isSpinning) {
 			this.#cameraRig.easeCloseUpTowards(this.#restCloseUpTarget, deltaSeconds);
 		}
