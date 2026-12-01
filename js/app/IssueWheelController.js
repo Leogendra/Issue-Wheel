@@ -1,3 +1,5 @@
+const NEUTRAL_COLOR = "#7b8294";
+
 function formatIssueLabel(issue) {
 	return `#${issue.number} ${issue.title}`;
 }
@@ -11,11 +13,14 @@ export class IssueWheelController {
 	#tokenForm;
 	#tickSound;
 	#colorPalette;
+	#colorsToggle;
 	#createIssueSource;
+	#issues = [];
 	#captionContents = [];
+	#colorsEnabled = true;
 
 	/** `createIssueSource(token)` returns the IssueSource feeding the wheel: swap it to pick other issues, e.g. assigned ones. */
-	constructor({ wheel, resultPanel, issueCaption, zoomResetButton, tokenForm, tickSound, colorPalette, createIssueSource }) {
+	constructor({ wheel, resultPanel, issueCaption, zoomResetButton, tokenForm, tickSound, colorPalette, colorsToggle, createIssueSource }) {
 		this.#wheel = wheel;
 		this.#resultPanel = resultPanel;
 		this.#issueCaption = issueCaption;
@@ -23,6 +28,7 @@ export class IssueWheelController {
 		this.#tokenForm = tokenForm;
 		this.#tickSound = tickSound;
 		this.#colorPalette = colorPalette;
+		this.#colorsToggle = colorsToggle;
 		this.#createIssueSource = createIssueSource;
 		wheel.onSegmentChanged((index) => this.#handleSegmentChanged(index));
 		zoomResetButton.setEnabled(false);
@@ -44,6 +50,7 @@ export class IssueWheelController {
 	async spin() {
 		this.#resultPanel.setSpinEnabled(false);
 		this.#zoomResetButton.setEnabled(false);
+		this.#colorsToggle.setInteractive(false);
 		this.#resultPanel.setMessage("The wheel is spinning…");
 		this.#tickSound.prepare();
 		const winnerIndex = await this.#wheel.spin();
@@ -55,6 +62,7 @@ export class IssueWheelController {
 		}
 		this.#resultPanel.setSpinEnabled(true);
 		this.#zoomResetButton.setEnabled(this.#wheel.canResetZoom);
+		this.#colorsToggle.setInteractive(true);
 	}
 
 	resetZoom() {
@@ -62,13 +70,22 @@ export class IssueWheelController {
 		this.#zoomResetButton.setEnabled(this.#wheel.canResetZoom);
 	}
 
+	/** Turning the colors off paints every segment in one neutral color and hides the caption's dot; the wheel is rebuilt, so the winner is forgotten. */
+	setColorsEnabled(isEnabled) {
+		this.#colorsEnabled = isEnabled;
+		if (this.#issues.length > 0) {
+			this.#showIssues(this.#issues);
+		}
+	}
+
 	#showIssues(issues) {
+		this.#issues = issues;
 		this.#captionContents = issues.map((issue) => ({
-			color: this.#colorPalette.colorFor(issue.repositoryName),
+			color: this.#colorsEnabled ? this.#colorPalette.colorFor(issue.repositoryName) : null,
 			repositoryName: issue.repositoryName,
 			label: formatIssueLabel(issue),
 		}));
-		this.#wheel.setItems(this.#captionContents.map(({ label, color }) => ({ label, color })));
+		this.#wheel.setItems(this.#captionContents.map(({ label, color }) => ({ label, color: color ?? NEUTRAL_COLOR })));
 		this.#issueCaption.clear();
 		this.#zoomResetButton.setEnabled(this.#wheel.canResetZoom);
 		this.#resultPanel.setSpinEnabled(issues.length > 0);

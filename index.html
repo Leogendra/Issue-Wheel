@@ -35,14 +35,15 @@
 			</div>
 			<button class="spin-button" id="spin-button" disabled>Spin the wheel</button>
 			<div class="button-row">
-					<button class="secondary-button" id="zoom-reset-button" disabled>Reset zoom</button>
-					<button class="secondary-button" id="sound-toggle">Sound: on</button>
-				</div>
-			<details id="settings">
-				<summary>GitHub settings</summary>
+				<button class="secondary-button" id="zoom-reset-button" disabled>Reset zoom</button>
+				<button class="secondary-button" id="sound-toggle">Sound: on</button>
+				<button class="secondary-button" id="colors-toggle">Colors: on</button>
+				<button class="secondary-button" id="settings-button" aria-label="GitHub settings" title="GitHub settings">⚙️</button>
+			</div>
+			<div id="token-form" hidden>
 				<input type="password" id="token-input" autocomplete="off" aria-label="GitHub personal access token" placeholder="GitHub personal access token">
 				<button class="secondary-button" id="load-button">Save token and load issues</button>
-			</details>
+			</div>
 		</div>
 	</main>
 	<script type="module" src="js/main.js"></script>

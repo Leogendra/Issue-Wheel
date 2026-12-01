@@ -87,16 +87,6 @@
 	opacity: .5;
 }
 
-details {
-	margin-top: 14px;
-	color: var(--mut);
-}
-
-summary {
-	cursor: pointer;
-	font-weight: 600;
-}
-
 input[type="password"] {
 	width: 100%;
 	margin-top: 10px;
@@ -125,15 +115,21 @@ input[type="password"] {
 	cursor: default;
 }
 
+/* All the secondary buttons share one line at the bottom of the card; they wrap only on a very narrow card. */
 .button-row {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 8px;
+	gap: 6px;
+}
+
+.button-row .secondary-button {
+	padding: 8px 10px;
+	font-size: .9rem;
+	white-space: nowrap;
 }
 
 button:focus-visible,
-input:focus-visible,
-summary:focus-visible {
+input:focus-visible {
 	outline: 3px solid #1a5adf;
 	outline-offset: 2px;
 }
