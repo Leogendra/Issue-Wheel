@@ -15,15 +15,14 @@ export class WheelFaceBuilder {
 	#colorBandMaterials = new Map();
 
 	/**
-	 * Returns the group holding the whole face, the group of each segment in item order, and how high the winner should be lifted.
-	 * Items are `{ label, color }`.
+	 * Returns the group holding the whole face. Items are `{ label, color }`.
 	 */
 	build(items) {
 		const layout = computeWheelLayout(items.length);
 		const segmentGroups = items.map((item, index) => this.#createSegment(item, index * layout.segmentAngle, layout));
 		const wheelGroup = new THREE.Group();
 		wheelGroup.add(...segmentGroups, this.#createBackDisc(), this.#createRim(), this.#createHubCap());
-		return { wheelGroup, segmentGroups, winnerLift: layout.winnerLift };
+		return wheelGroup;
 	}
 
 	/** Frees the GPU resources of a built face; the materials shared between faces are kept. */

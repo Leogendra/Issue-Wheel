@@ -5,12 +5,14 @@ import { WHEEL_DEPTH, FLAPPER_TIP_RADIUS, TAU } from "./wheelConfig.js";
 const FLAPPER_LENGTH = 0.5;
 const PIVOT_RADIUS = FLAPPER_TIP_RADIUS + FLAPPER_LENGTH;
 const FLAPPER_COLOR = 0xe4483b;
-const MAX_TIP_DEFLECTION = 0.16;
+const MAX_TIP_DEFLECTION = 0.12;
 const MAX_DEFLECTION_PER_SPACING = 0.9;
-const PUSH_LENGTH = 0.08;
+// The distance at which a peg touches the tip: half the peg width plus half the tip width at the tip radius, so the flapper never moves before contact.
+const PUSH_LENGTH = 0.05;
 const MAX_PUSH_LENGTH_PER_SPACING = 0.85;
-const SPRING_STIFFNESS = 1400;
-const SPRING_DAMPING = 28;
+// Stiff enough for the tip to stay against the peg at spinning speed, with the same damping ratio as before.
+const SPRING_STIFFNESS = 3200;
+const SPRING_DAMPING = 42;
 const MAX_SUBSTEP_SECONDS = 1 / 240;
 
 /** A spring-loaded flapper at 3 o'clock whose tip is lifted by each passing peg, then snaps back. Purely visual: it never decides the winner. */

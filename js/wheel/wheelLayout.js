@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { HUB_RADIUS, SEGMENT_GAP, WINNER_LIFT, COLOR_BAND_INNER_RADIUS, TAU } from "./wheelConfig.js";
+import { HUB_RADIUS, SEGMENT_GAP, COLOR_BAND_INNER_RADIUS, TAU } from "./wheelConfig.js";
 
 const BASE_BEVEL_SIZE = 0.02;
 const MIN_CURVE_SEGMENTS = 2;
@@ -11,7 +11,6 @@ const MIN_LABEL_LENGTH = 1;
 const READABLE_LABEL_HEIGHT = 0.045;
 const MAX_LABEL_HEIGHT = 0.55;
 const LABEL_HEIGHT_RATIO = 0.6;
-const WINNER_LIFT_PER_RADIAN = 1.5;
 
 /**
  * Sizes every detail of the wheel face from the number of segments: with many segments the gaps, bevels and curve
@@ -35,7 +34,5 @@ export function computeWheelLayout(segmentCount) {
 		labelStartRadius,
 		labelEndRadius,
 		labelHeight: Math.min(MAX_LABEL_HEIGHT, segmentAngle * labelCenterRadius * LABEL_HEIGHT_RATIO),
-		// A winner lifted much higher than it is wide would show its dark side wall as a black bar.
-		winnerLift: Math.min(WINNER_LIFT, segmentAngle * WINNER_LIFT_PER_RADIAN),
 	};
 }

@@ -27,8 +27,6 @@ export class Wheel {
 	#pegRing = new PegRing();
 	#flapper = new Flapper();
 	#wheelGroup = null;
-	#segmentGroups = [];
-	#winnerLift = 0;
 	#items = [];
 	#angle = 0;
 	#winnerIndex = NO_SEGMENT;
@@ -115,16 +113,13 @@ export class Wheel {
 			this.#faceBuilder.dispose(this.#wheelGroup);
 			this.#wheelGroup = null;
 		}
-		this.#segmentGroups = [];
 		if (this.#items.length === 0) {
 			return;
 		}
 
-		const { wheelGroup, segmentGroups, winnerLift } = this.#faceBuilder.build(this.#items);
+		const wheelGroup = this.#faceBuilder.build(this.#items);
 		wheelGroup.add(this.#pegRing.create(this.#items.length));
 		this.#wheelGroup = wheelGroup;
-		this.#segmentGroups = segmentGroups;
-		this.#winnerLift = winnerLift;
 		this.#tiltGroup.add(wheelGroup);
 	}
 
@@ -157,13 +152,6 @@ export class Wheel {
 		return seconds;
 	}
 
-	#liftWinnerSegment() {
-		this.#segmentGroups.forEach((group, index) => {
-			const targetLift = index === this.#winnerIndex ? this.#winnerLift : 0;
-			group.position.z += (targetLift - group.position.z) * 0.12;
-		});
-	}
-
 	#renderFrame(now) {
 		const deltaSeconds = this.#measureFrameSeconds(now);
 
@@ -176,7 +164,6 @@ export class Wheel {
 			this.#cameraRig.easeCloseUpTowards(this.#restCloseUpTarget, deltaSeconds);
 		}
 		this.#cameraRig.applyFraming();
-		this.#liftWinnerSegment();
 
 		this.#renderer.render(this.#scene, this.#camera);
 		requestAnimationFrame((time) => this.#renderFrame(time));
