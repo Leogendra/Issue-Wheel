@@ -1,0 +1,80 @@
+.card {
+	background: var(--card);
+	border-radius: 28px;
+	padding: 18px;
+	box-shadow: 0 -6px 30px rgba(40, 50, 90, .12);
+}
+
+.meta {
+	display: flex;
+	justify-content: space-between;
+	color: var(--mut);
+	font-size: .95rem;
+	font-weight: 600;
+}
+
+#result {
+	font-size: 1.3rem;
+	font-weight: 700;
+	letter-spacing: -.01em;
+	margin: 4px 0 14px;
+	min-height: 2.9em;
+}
+
+.spin-button {
+	display: block;
+	width: 100%;
+	padding: 16px;
+	border: 0;
+	border-radius: 18px;
+	background: var(--btn);
+	color: var(--btnfg);
+	font: inherit;
+	font-weight: 600;
+	font-size: 1.05rem;
+	cursor: pointer;
+}
+
+.spin-button:disabled {
+	opacity: .5;
+}
+
+details {
+	margin-top: 14px;
+	color: var(--mut);
+}
+
+summary {
+	cursor: pointer;
+	font-weight: 600;
+}
+
+input[type="password"] {
+	width: 100%;
+	margin-top: 10px;
+	padding: 10px;
+	border: 1px solid var(--line);
+	border-radius: 14px;
+	background: transparent;
+	color: var(--fg);
+	font: 14px/1.5 ui-monospace, Menlo, Consolas, monospace;
+}
+
+.secondary-button {
+	margin-top: 8px;
+	padding: 10px 16px;
+	border: 1px solid var(--line);
+	border-radius: 14px;
+	background: transparent;
+	color: var(--fg);
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+button:focus-visible,
+input:focus-visible,
+summary:focus-visible {
+	outline: 3px solid #1a5adf;
+	outline-offset: 2px;
+}

@@ -1,0 +1,40 @@
+:root {
+	--b1: #f7f8fc;
+	--b2: #d5dae8;
+	--fg: #111218;
+	--mut: #7b8094;
+	--card: #fff;
+	--line: #e3e6ef;
+	--btn: #14151a;
+	--btnfg: #fff;
+	--sh: rgba(70, 80, 110, .38);
+	box-sizing: border-box;
+	padding-top: env(safe-area-inset-top, 0px);
+	padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) {
+		--b1: #171921;
+		--b2: #2a2e40;
+		--fg: #f1f2f6;
+		--mut: #9aa0b5;
+		--card: #1f222c;
+		--line: #343849;
+		--btn: #f1f2f6;
+		--btnfg: #14151a;
+		--sh: rgba(0, 0, 0, .5);
+	}
+}
+
+:root[data-theme="dark"] {
+	--b1: #171921;
+	--b2: #2a2e40;
+	--fg: #f1f2f6;
+	--mut: #9aa0b5;
+	--card: #1f222c;
+	--line: #343849;
+	--btn: #f1f2f6;
+	--btnfg: #14151a;
+	--sh: rgba(0, 0, 0, .5);
+}
