@@ -17,12 +17,15 @@ body {
 }
 
 main {
+	--page-margin: clamp(24px, 4vw, 64px);
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) clamp(340px, 28vw, 440px);
 	align-items: center;
 	gap: 24px;
 	height: 100vh;
-	padding: 16px 24px 16px 0;
+	max-width: 1500px;
+	margin: 0 auto;
+	padding: 16px var(--page-margin);
 }
 
 @media (max-width: 900px) {
