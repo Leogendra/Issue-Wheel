@@ -10,7 +10,8 @@ html {
 
 body {
 	margin: 0;
-	min-height: 100vh;
+	height: 100vh;
+	overflow: hidden;
 	color: var(--fg);
 	background: linear-gradient(var(--b1), var(--b2));
 	font: 16px/1.5 Inter, system-ui, "Segoe UI", Arial, sans-serif;
@@ -29,6 +30,14 @@ main {
 }
 
 @media (max-width: 900px) {
+	/* The stacked layout is taller than the screen: the page has to scroll. */
+	body {
+		height: auto;
+		min-height: 100vh;
+		overflow-x: hidden;
+		overflow-y: auto;
+	}
+
 	main {
 		display: block;
 		height: auto;
@@ -73,9 +82,12 @@ h1 {
 	filter: blur(8px);
 }
 
+/* The canvas covers the whole viewport, over the stage but under the card, so that a zoomed wheel is never cropped. */
 #wheel-canvas-holder {
-	position: absolute;
+	position: fixed;
 	inset: 0;
+	z-index: 1;
+	pointer-events: none;
 }
 
 #wheel-canvas-holder canvas {

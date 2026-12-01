@@ -21,6 +21,7 @@ const OUTLINE_START_PROGRESS = 0.8;
 /** A 3D wheel that only knows a list of items: it renders them and spins to pick one at random. */
 export class Wheel {
 	#holderElement;
+	#frameElement;
 	#renderer;
 	#scene = new THREE.Scene();
 	#camera = new THREE.PerspectiveCamera(24, 1, 0.1, 100);
@@ -41,15 +42,20 @@ export class Wheel {
 	#spinStartCloseUp = 0;
 	#restCloseUpTarget = 0;
 
-	constructor(holderElement) {
+	/**
+	 * The canvas fills holderElement, typically the whole viewport, so that a zoomed wheel is never cropped; the wheel is framed
+	 * as if the canvas were frameElement, the area of the page that is reserved for it.
+	 */
+	constructor(holderElement, frameElement) {
 		this.#holderElement = holderElement;
+		this.#frameElement = frameElement;
 		this.#renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 		this.#renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
 		holderElement.appendChild(this.#renderer.domElement);
 
 		this.#setUpScene();
-		this.#fitToHolder();
-		new ResizeObserver(() => this.#fitToHolder()).observe(holderElement);
+		this.#resizeCanvas();
+		new ResizeObserver(() => this.#resizeCanvas()).observe(holderElement);
 		requestAnimationFrame((now) => this.#renderFrame(now));
 	}
 
@@ -146,13 +152,27 @@ export class Wheel {
 		}
 	}
 
-	#fitToHolder() {
-		const width = Math.max(this.#holderElement.clientWidth, 1);
-		const height = Math.max(this.#holderElement.clientHeight, 1);
+	#resizeCanvas() {
 		// The canvas is sized by the stylesheet, so that it never makes its holder grow.
-		this.#renderer.setSize(width, height, false);
-		this.#camera.aspect = width / height;
-		this.#camera.updateProjectionMatrix();
+		this.#renderer.setSize(Math.max(this.#holderElement.clientWidth, 1), Math.max(this.#holderElement.clientHeight, 1), false);
+	}
+
+	/** Frames the wheel in the frame element wherever it is on the canvas, since the page may have scrolled or been resized. */
+	#fitCameraToFrame() {
+		const holderBounds = this.#holderElement.getBoundingClientRect();
+		const frameBounds = this.#frameElement.getBoundingClientRect();
+		const frameWidth = Math.max(frameBounds.width, 1);
+		const frameHeight = Math.max(frameBounds.height, 1);
+
+		this.#camera.aspect = frameWidth / frameHeight;
+		this.#camera.setViewOffset(
+			frameWidth,
+			frameHeight,
+			holderBounds.left - frameBounds.left,
+			holderBounds.top - frameBounds.top,
+			Math.max(holderBounds.width, 1),
+			Math.max(holderBounds.height, 1),
+		);
 	}
 
 	/** Returns the seconds since the previous frame, capped so that a background tab does not make the animations jump. */
@@ -174,6 +194,7 @@ export class Wheel {
 		if (!this.#isSpinning) {
 			this.#cameraRig.easeCloseUpTowards(this.#restCloseUpTarget, deltaSeconds);
 		}
+		this.#fitCameraToFrame();
 		this.#cameraRig.applyFraming();
 
 		this.#renderer.render(this.#scene, this.#camera);

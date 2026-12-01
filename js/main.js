@@ -20,7 +20,7 @@ const soundPreferenceStorage = new SoundPreferenceStorage();
 const tickSound = new TickSound(soundPreferenceStorage.loadMuted());
 
 const controller = new IssueWheelController({
-	wheel: new Wheel(document.querySelector("#wheel-canvas-holder")),
+	wheel: new Wheel(document.querySelector("#wheel-canvas-holder"), document.querySelector("#wheel-frame")),
 	resultPanel,
 	issueCaption: new IssueCaption(),
 	zoomResetButton: new ZoomResetButton(),

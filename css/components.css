@@ -1,4 +1,6 @@
 .card {
+	position: relative;
+	z-index: 2;
 	background: var(--card);
 	border-radius: 28px;
 	padding: 18px;
