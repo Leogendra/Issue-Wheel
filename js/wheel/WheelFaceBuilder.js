@@ -15,13 +15,17 @@ export class WheelFaceBuilder {
 	#colorBandMaterials = new Map();
 
 	/**
-	 * Returns the group holding the whole face. Items are `{ label, color }`.
+	 * Returns the group holding the whole face. Items are `{ label, color }`; without any, the face is a blank metal disc.
 	 */
 	build(items) {
-		const layout = computeWheelLayout(items.length);
-		const segmentGroups = items.map((item, index) => this.#createSegment(item, index * layout.segmentAngle, layout));
 		const wheelGroup = new THREE.Group();
-		wheelGroup.add(...segmentGroups, this.#createBackDisc(), this.#createRim(), this.#createHubCap());
+		if (items.length === 0) {
+			wheelGroup.add(this.#createBlankFace());
+		} else {
+			const layout = computeWheelLayout(items.length);
+			wheelGroup.add(...items.map((item, index) => this.#createSegment(item, index * layout.segmentAngle, layout)));
+		}
+		wheelGroup.add(this.#createBackDisc(), this.#createRim(), this.#createHubCap());
 		return wheelGroup;
 	}
 
@@ -97,6 +101,12 @@ export class WheelFaceBuilder {
 		const disc = new THREE.Mesh(new THREE.CylinderGeometry(WHEEL_RADIUS - 0.02, WHEEL_RADIUS - 0.02, WHEEL_DEPTH, 64).rotateX(Math.PI / 2), this.#backMaterial);
 		disc.position.z = WHEEL_DEPTH / 2;
 		return disc;
+	}
+
+	#createBlankFace() {
+		const face = new THREE.Mesh(new THREE.CylinderGeometry(WHEEL_RADIUS - 0.02, WHEEL_RADIUS - 0.02, 0.01, 64).rotateX(Math.PI / 2), this.#metalMaterial);
+		face.position.z = WHEEL_DEPTH + 0.005;
+		return face;
 	}
 
 	#createRim() {

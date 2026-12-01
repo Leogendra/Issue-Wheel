@@ -51,6 +51,7 @@ colorsToggle.onToggled((isEnabled) => {
 
 tokenForm.onTokenSubmitted((token) => {
 	tokenStorage.save(token);
+	tokenForm.setHighlighted(false);
 	controller.loadIssues(token);
 });
 resultPanel.onSpinRequested(() => controller.spin());
@@ -59,4 +60,7 @@ const savedToken = tokenStorage.load();
 if (savedToken !== null) {
 	tokenForm.setToken(savedToken);
 	controller.loadIssues(savedToken);
+} else {
+	tokenForm.setHighlighted(true);
+	controller.showTokenPrompt();
 }

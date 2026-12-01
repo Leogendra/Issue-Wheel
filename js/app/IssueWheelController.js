@@ -1,4 +1,6 @@
 const NEUTRAL_COLOR = "#7b8294";
+const TOKEN_PROMPT_LABEL = "Click the ⚙️ button";
+const TOKEN_PROMPT_SEGMENT_COUNT = 4;
 
 function formatIssueLabel(issue) {
 	return `#${issue.number} ${issue.title}`;
@@ -33,6 +35,16 @@ export class IssueWheelController {
 		wheel.onSegmentChanged((index) => this.#handleSegmentChanged(index));
 		zoomResetButton.setEnabled(false);
 		zoomResetButton.onResetRequested(() => this.resetZoom());
+	}
+
+	/** Fills the wheel with a few segments telling the user to set a token, since there is no issue to show yet; the wheel cannot be spun. */
+	showTokenPrompt() {
+		const promptItems = Array.from({ length: TOKEN_PROMPT_SEGMENT_COUNT }, () => ({ label: TOKEN_PROMPT_LABEL, color: NEUTRAL_COLOR }));
+		this.#wheel.setItems(promptItems);
+		this.#issueCaption.clear();
+		this.#zoomResetButton.setEnabled(false);
+		this.#resultPanel.setSpinEnabled(false);
+		this.#resultPanel.setMessage(TOKEN_PROMPT_LABEL);
 	}
 
 	async loadIssues(token) {

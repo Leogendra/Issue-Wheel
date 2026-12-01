@@ -15,6 +15,11 @@ export class TokenForm {
 		this.#inputElement.value = token;
 	}
 
+	/** Draws the eye to the "⚙️" button, e.g. while there is no token yet. */
+	setHighlighted(isHighlighted) {
+		this.#settingsButton.classList.toggle("is-highlighted", isHighlighted);
+	}
+
 	/** Calls handler with the trimmed token each time the user submits a non-empty one; the form closes meanwhile. */
 	onTokenSubmitted(handler) {
 		this.#submitButton.addEventListener("click", () => {

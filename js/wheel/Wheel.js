@@ -54,6 +54,7 @@ export class Wheel {
 		holderElement.appendChild(this.#renderer.domElement);
 
 		this.#setUpScene();
+		this.#buildWheel();
 		this.#resizeCanvas();
 		new ResizeObserver(() => this.#resizeCanvas()).observe(holderElement);
 		requestAnimationFrame((now) => this.#renderFrame(now));
@@ -126,12 +127,11 @@ export class Wheel {
 			this.#faceBuilder.dispose(this.#wheelGroup);
 			this.#wheelGroup = null;
 		}
-		if (this.#items.length === 0) {
-			return;
-		}
 
 		const wheelGroup = this.#faceBuilder.build(this.#items);
-		wheelGroup.add(this.#pegRing.create(this.#items.length), this.#winnerOutline.create());
+		if (this.#items.length > 0) {
+			wheelGroup.add(this.#pegRing.create(this.#items.length), this.#winnerOutline.create());
+		}
 		this.#wheelGroup = wheelGroup;
 		this.#tiltGroup.add(wheelGroup);
 	}

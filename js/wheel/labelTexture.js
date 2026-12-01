@@ -4,6 +4,8 @@ const MAX_PIXELS_PER_UNIT = 640;
 const MAX_TEXTURE_WIDTH = 1024;
 const MIN_TEXTURE_HEIGHT = 16;
 const FONT_HEIGHT_RATIO = 0.7;
+// With few segments the labels are tall but still only as wide as the wheel's radius, so the font is also capped by the width.
+const MAX_FONT_WIDTH_RATIO = 0.08;
 const MIN_SHRINK_RATIO = 0.6;
 const ELLIPSIS = "…";
 
@@ -45,7 +47,7 @@ export function createLabelTexture(text, planeWidth, planeHeight) {
 	context.textBaseline = "middle";
 
 	const maxWidth = canvas.width * 0.98;
-	shrinkFontToFit(context, text, maxWidth, canvas.height * FONT_HEIGHT_RATIO);
+	shrinkFontToFit(context, text, maxWidth, Math.min(canvas.height * FONT_HEIGHT_RATIO, canvas.width * MAX_FONT_WIDTH_RATIO));
 	context.fillText(truncateToWidth(context, text, maxWidth), canvas.width * 0.99, canvas.height / 2);
 
 	const texture = new THREE.CanvasTexture(canvas);
