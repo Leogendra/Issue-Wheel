@@ -71,9 +71,8 @@ export class IssueWheelController {
 		this.#wheel.setItems(this.#captionContents.map(({ label, color }) => ({ label, color })));
 		this.#issueCaption.clear();
 		this.#zoomResetButton.setEnabled(this.#wheel.canResetZoom);
-		this.#resultPanel.setIssueCount(issues.length);
 		this.#resultPanel.setSpinEnabled(issues.length > 0);
-		this.#resultPanel.setMessage(issues.length > 0 ? "Spin the wheel to pick an issue." : "No open issue found.");
+		this.#resultPanel.setMessage(issues.length > 0 ? `${issues.length} open issue${issues.length > 1 ? "s" : ""}` : "No open issue found.");
 	}
 
 	#handleSegmentChanged(index) {
