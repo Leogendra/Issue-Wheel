@@ -27,7 +27,18 @@
 		<div class="card">
 			<div class="meta"><span>Open issues</span><span id="issue-count"></span></div>
 			<div id="result" aria-live="polite">Load your issues, then spin the wheel.</div>
+			<div class="caption" id="caption">
+				<span class="caption-swatch" id="caption-swatch" hidden></span>
+				<div class="caption-text">
+					<div class="caption-repository" id="caption-repository"></div>
+					<div class="caption-title" id="caption-title"></div>
+				</div>
+			</div>
 			<button class="spin-button" id="spin-button" disabled>Spin the wheel</button>
+			<div class="button-row">
+					<button class="secondary-button" id="zoom-reset-button" disabled>Reset zoom</button>
+					<button class="secondary-button" id="sound-toggle">Sound: on</button>
+				</div>
 			<details id="settings">
 				<summary>GitHub settings</summary>
 				<input type="password" id="token-input" autocomplete="off" aria-label="GitHub personal access token" placeholder="GitHub personal access token">

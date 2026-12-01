@@ -1,30 +1,52 @@
 import * as THREE from "three";
 
-const TEXTURE_WIDTH = 512;
-const MIN_TEXTURE_HEIGHT = 40;
-const MIN_FONT_SIZE = 12;
+const MAX_PIXELS_PER_UNIT = 640;
+const MAX_TEXTURE_WIDTH = 1024;
+const MIN_TEXTURE_HEIGHT = 16;
+const FONT_HEIGHT_RATIO = 0.7;
+const MIN_SHRINK_RATIO = 0.6;
+const ELLIPSIS = "…";
 
 function fontFor(size) {
 	return "700 " + size + "px system-ui,Arial,sans-serif";
 }
 
-/** Renders a right-aligned label on a canvas, shrinking the font until the text fits. */
+/** Shrinks the font while the text is too wide, down to a readable minimum. */
+function shrinkFontToFit(context, text, maxWidth, baseFontSize) {
+	let fontSize = baseFontSize;
+	context.font = fontFor(fontSize);
+	while (context.measureText(text).width > maxWidth && fontSize > baseFontSize * MIN_SHRINK_RATIO) {
+		fontSize -= 1;
+		context.font = fontFor(fontSize);
+	}
+}
+
+/** Cuts the text and appends an ellipsis until it fits, using the current font of the context. */
+function truncateToWidth(context, text, maxWidth) {
+	if (context.measureText(text).width <= maxWidth) {
+		return text;
+	}
+	let truncated = text;
+	while (truncated.length > 1 && context.measureText(truncated + ELLIPSIS).width > maxWidth) {
+		truncated = truncated.slice(0, -1);
+	}
+	return truncated.trimEnd() + ELLIPSIS;
+}
+
+/** Renders a right-aligned label on a canvas with the aspect ratio of its plane, shrinking then truncating the text to fit. */
 export function createLabelTexture(text, planeWidth, planeHeight) {
+	const pixelsPerUnit = Math.min(MAX_PIXELS_PER_UNIT, MAX_TEXTURE_WIDTH / planeWidth);
 	const canvas = document.createElement("canvas");
-	canvas.width = TEXTURE_WIDTH;
-	canvas.height = Math.max(MIN_TEXTURE_HEIGHT, Math.round(TEXTURE_WIDTH * planeHeight / planeWidth));
+	canvas.width = Math.round(planeWidth * pixelsPerUnit);
+	canvas.height = Math.max(MIN_TEXTURE_HEIGHT, Math.round(planeHeight * pixelsPerUnit));
 	const context = canvas.getContext("2d");
 	context.fillStyle = "#f1f2f6";
 	context.textAlign = "right";
 	context.textBaseline = "middle";
 
-	let fontSize = canvas.height * 0.55;
-	context.font = fontFor(fontSize);
-	while (context.measureText(text).width > TEXTURE_WIDTH * 0.98 && fontSize > MIN_FONT_SIZE) {
-		fontSize -= 2;
-		context.font = fontFor(fontSize);
-	}
-	context.fillText(text, TEXTURE_WIDTH * 0.99, canvas.height / 2);
+	const maxWidth = canvas.width * 0.98;
+	shrinkFontToFit(context, text, maxWidth, canvas.height * FONT_HEIGHT_RATIO);
+	context.fillText(truncateToWidth(context, text, maxWidth), canvas.width * 0.99, canvas.height / 2);
 
 	const texture = new THREE.CanvasTexture(canvas);
 	texture.anisotropy = 4;

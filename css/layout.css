@@ -17,9 +17,20 @@ body {
 }
 
 main {
-	max-width: 480px;
-	margin: 0 auto;
-	padding: 28px 18px 24px;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) clamp(340px, 28vw, 440px);
+	align-items: center;
+	gap: 24px;
+	height: 100vh;
+	padding: 16px 24px 16px 0;
+}
+
+@media (max-width: 900px) {
+	main {
+		display: block;
+		height: auto;
+		padding: 16px 18px 24px;
+	}
 }
 
 h1 {
@@ -38,10 +49,15 @@ h1 {
 
 .stage {
 	position: relative;
-	left: 50%;
-	transform: translateX(-50%);
-	width: min(100vw, 560px);
-	margin: 8px 0 6px;
+	height: 100%;
+}
+
+@media (max-width: 900px) {
+	.stage {
+		height: auto;
+		aspect-ratio: 10 / 9;
+		margin: 0 -18px 6px;
+	}
 }
 
 .shadow {
@@ -55,10 +71,13 @@ h1 {
 }
 
 #wheel-canvas-holder {
-	position: relative;
+	position: absolute;
+	inset: 0;
 }
 
 #wheel-canvas-holder canvas {
-	display: block;
-	margin: 0 auto;
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
 }

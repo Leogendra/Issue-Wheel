@@ -4,4 +4,7 @@ export const WHEEL_DEPTH = 0.42;
 export const WHEEL_TILT = 0.18;
 export const SEGMENT_GAP = 0.012;
 export const WINNER_LIFT = 0.35;
+export const COLOR_BAND_INNER_RADIUS = WHEEL_RADIUS - 0.19;
+export const COLOR_BAND_OUTER_RADIUS = WHEEL_RADIUS - 0.07;
+export const FLAPPER_TIP_RADIUS = WHEEL_RADIUS + 0.2;
 export const TAU = Math.PI * 2;

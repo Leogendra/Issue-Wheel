@@ -14,11 +14,57 @@
 }
 
 #result {
-	font-size: 1.3rem;
+	color: var(--mut);
+	font-weight: 600;
+	margin: 4px 0 8px;
+	min-height: 1.5em;
+}
+
+.caption {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	margin-bottom: 14px;
+	min-height: 5.6em;
+}
+
+.caption-swatch {
+	flex: none;
+	width: 14px;
+	height: 14px;
+	margin-top: .35em;
+	border-radius: 50%;
+}
+
+.caption-swatch[hidden] {
+	display: none;
+}
+
+.caption-text {
+	min-width: 0;
+}
+
+.caption-repository {
+	color: var(--mut);
+	font-size: .95rem;
+	font-weight: 600;
+}
+
+.caption-title {
+	display: -webkit-box;
+	-webkit-line-clamp: 3;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+	overflow-wrap: anywhere;
+	font-size: 1.2rem;
 	font-weight: 700;
+	line-height: 1.3;
 	letter-spacing: -.01em;
-	margin: 4px 0 14px;
-	min-height: 2.9em;
+}
+
+.caption.is-winner .caption-title {
+	display: block;
+	overflow: visible;
 }
 
 .spin-button {
@@ -70,6 +116,17 @@ input[type="password"] {
 	font: inherit;
 	font-weight: 600;
 	cursor: pointer;
+}
+
+.secondary-button:disabled {
+	opacity: .5;
+	cursor: default;
+}
+
+.button-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
 }
 
 button:focus-visible,

@@ -1,30 +1,43 @@
 import * as THREE from "three";
-import { createSectorShape } from "./sectorShape.js";
-import { createLabelTexture } from "./labelTexture.js";
-import { createPointer } from "./pointer.js";
-import { animateSpin, findWinnerIndex, prefersReducedMotion } from "./spin.js";
-import { WHEEL_RADIUS, HUB_RADIUS, WHEEL_DEPTH, WHEEL_TILT, SEGMENT_GAP, WINNER_LIFT, TAU } from "./wheelConfig.js";
+import { WheelFaceBuilder } from "./WheelFaceBuilder.js";
+import { PegRing } from "./PegRing.js";
+import { Flapper } from "./Flapper.js";
+import { CameraRig } from "./CameraRig.js";
+import { findSegmentAtPointer } from "./pointer.js";
+import { animateSpin, prefersReducedMotion } from "./spin.js";
+import { WHEEL_TILT } from "./wheelConfig.js";
 
-const MAX_CANVAS_WIDTH = 560;
-const CANVAS_HEIGHT_RATIO = 1.1;
-const NO_WINNER = -1;
-const BEVEL = { depth: WHEEL_DEPTH, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.02, bevelSegments: 3, curveSegments: 20 };
+const NO_SEGMENT = -1;
+const MAX_FRAME_SECONDS = 0.05;
+// Share of the spin spent in overview, then travelling to the close-up; the rest of the spin stays in close-up.
+const ZOOM_START_PROGRESS = 0.2;
+const ZOOM_END_PROGRESS = 0.4;
 
-/** A 3D wheel that only knows a list of labels: it renders them and spins to pick one at random. */
+/** @typedef {{ label: string, color: string }} WheelItem The text of a segment and the CSS color of its band. */
+
+/** A 3D wheel that only knows a list of items: it renders them and spins to pick one at random. */
 export class Wheel {
 	#holderElement;
 	#renderer;
 	#scene = new THREE.Scene();
 	#camera = new THREE.PerspectiveCamera(24, 1, 0.1, 100);
+	#cameraRig = new CameraRig(this.#camera);
 	#tiltGroup = new THREE.Group();
-	#metalMaterial = new THREE.MeshStandardMaterial({ color: 0x3d424f, roughness: 0.45, metalness: 0.35 });
-	#backMaterial = new THREE.MeshStandardMaterial({ color: 0x15171c, roughness: 0.6, metalness: 0.1 });
+	#faceBuilder = new WheelFaceBuilder();
+	#pegRing = new PegRing();
+	#flapper = new Flapper();
 	#wheelGroup = null;
 	#segmentGroups = [];
+	#winnerLift = 0;
 	#items = [];
 	#angle = 0;
-	#winnerIndex = NO_WINNER;
+	#winnerIndex = NO_SEGMENT;
+	#pointedIndex = NO_SEGMENT;
 	#isSpinning = false;
+	#segmentChangedHandlers = [];
+	#lastFrameTime = null;
+	#spinStartCloseUp = 0;
+	#restCloseUpTarget = 0;
 
 	constructor(holderElement) {
 		this.#holderElement = holderElement;
@@ -34,7 +47,7 @@ export class Wheel {
 
 		this.#setUpScene();
 		this.#fitToHolder();
-		addEventListener("resize", () => this.#fitToHolder());
+		new ResizeObserver(() => this.#fitToHolder()).observe(holderElement);
 		requestAnimationFrame((now) => this.#renderFrame(now));
 	}
 
@@ -42,28 +55,48 @@ export class Wheel {
 		return this.#isSpinning;
 	}
 
-	/** Replaces the displayed labels and rebuilds the wheel. */
+	/** True when the camera is, or is heading, to the close-up on the winner, so that resetZoom() has something to do. */
+	get canResetZoom() {
+		return !this.#isSpinning && this.#restCloseUpTarget === 1;
+	}
+
+	/** Replaces the displayed items and rebuilds the wheel. */
 	setItems(items) {
 		this.#items = [...items];
-		this.#winnerIndex = NO_WINNER;
+		this.#winnerIndex = NO_SEGMENT;
+		this.#restCloseUpTarget = 0;
+		this.#cameraRig.setSegmentCount(this.#items.length);
 		this.#buildWheel();
 	}
 
-	/** Spins the wheel and resolves with the picked label, or null when there is nothing to pick. */
+	/** Brings the camera back to the overview of the whole wheel; the winner stays highlighted. */
+	resetZoom() {
+		this.#restCloseUpTarget = 0;
+	}
+
+	/** Registers a handler called with the index of the segment under the pointer each time it changes while spinning. */
+	onSegmentChanged(handler) {
+		this.#segmentChangedHandlers.push(handler);
+	}
+
+	/** Spins the wheel and resolves with the index of the picked item, or null when there is nothing to pick. */
 	async spin() {
 		if (this.#isSpinning || this.#items.length === 0) {
 			return null;
 		}
 		this.#isSpinning = true;
-		this.#winnerIndex = NO_WINNER;
-		this.#angle = await animateSpin(this.#angle, (angle) => { this.#angle = angle; });
-		this.#winnerIndex = findWinnerIndex(this.#angle, this.#items.length);
+		this.#winnerIndex = NO_SEGMENT;
+		this.#pointedIndex = findSegmentAtPointer(this.#angle, this.#items.length);
+		this.#spinStartCloseUp = this.#cameraRig.closeUpAmount;
+
+		this.#angle = await animateSpin(this.#angle, (angle, progress) => this.#applySpinFrame(angle, progress));
+		this.#winnerIndex = findSegmentAtPointer(this.#angle, this.#items.length);
+		this.#restCloseUpTarget = 1;
 		this.#isSpinning = false;
-		return this.#items[this.#winnerIndex];
+		return this.#winnerIndex;
 	}
 
 	#setUpScene() {
-		this.#camera.position.set(0, 0.35, 18);
 		this.#scene.add(new THREE.HemisphereLight(0xffffff, 0x8d96b3, 0.85));
 		const keyLight = new THREE.DirectionalLight(0xffffff, 0.9);
 		keyLight.position.set(-5, 7, 12);
@@ -72,13 +105,14 @@ export class Wheel {
 		this.#scene.add(keyLight, fillLight);
 
 		this.#tiltGroup.rotation.x = -WHEEL_TILT;
-		this.#tiltGroup.add(createPointer());
+		this.#tiltGroup.add(this.#flapper.object3D);
 		this.#scene.add(this.#tiltGroup);
 	}
 
 	#buildWheel() {
 		if (this.#wheelGroup) {
 			this.#tiltGroup.remove(this.#wheelGroup);
+			this.#faceBuilder.dispose(this.#wheelGroup);
 			this.#wheelGroup = null;
 		}
 		this.#segmentGroups = [];
@@ -86,78 +120,64 @@ export class Wheel {
 			return;
 		}
 
-		this.#wheelGroup = new THREE.Group();
-		const segmentAngle = TAU / this.#items.length;
-		this.#items.forEach((label, index) => {
-			const segmentGroup = this.#createSegment(label, index * segmentAngle, segmentAngle);
-			this.#wheelGroup.add(segmentGroup);
-			this.#segmentGroups.push(segmentGroup);
-		});
-		this.#wheelGroup.add(this.#createBackDisc(), this.#createRim(), this.#createHubCap());
-		this.#tiltGroup.add(this.#wheelGroup);
+		const { wheelGroup, segmentGroups, winnerLift } = this.#faceBuilder.build(this.#items);
+		wheelGroup.add(this.#pegRing.create(this.#items.length));
+		this.#wheelGroup = wheelGroup;
+		this.#segmentGroups = segmentGroups;
+		this.#winnerLift = winnerLift;
+		this.#tiltGroup.add(wheelGroup);
 	}
 
-	#createSegment(label, startAngle, segmentAngle) {
-		const group = new THREE.Group();
-		const bevelSize = BEVEL.bevelSize;
-		const shape = createSectorShape(HUB_RADIUS + bevelSize, WHEEL_RADIUS - bevelSize, startAngle, startAngle + segmentAngle, SEGMENT_GAP + bevelSize);
-		group.add(new THREE.Mesh(new THREE.ExtrudeGeometry(shape, BEVEL), this.#metalMaterial));
-		group.add(this.#createLabelPlane(label, startAngle + segmentAngle / 2, segmentAngle));
-		return group;
-	}
+	/** The zoom follows the progress of the spin and not its speed, so that it is in place well before the wheel slows down. */
+	#applySpinFrame(angle, progress) {
+		const zoomProgress = THREE.MathUtils.smoothstep(progress, ZOOM_START_PROGRESS, ZOOM_END_PROGRESS);
+		this.#cameraRig.setCloseUpAmount(THREE.MathUtils.lerp(this.#spinStartCloseUp, 1, zoomProgress));
 
-	#createLabelPlane(label, middleAngle, segmentAngle) {
-		const labelStart = HUB_RADIUS + 0.4;
-		const labelEnd = WHEEL_RADIUS - 0.12;
-		const centerRadius = (labelStart + labelEnd) / 2;
-		const planeWidth = labelEnd - labelStart;
-		const planeHeight = Math.min(0.55, segmentAngle * centerRadius * 0.6);
-
-		const plane = new THREE.Mesh(
-			new THREE.PlaneGeometry(planeWidth, planeHeight),
-			new THREE.MeshBasicMaterial({ map: createLabelTexture(label, planeWidth, planeHeight), transparent: true }),
-		);
-		plane.position.set(centerRadius * Math.cos(middleAngle), centerRadius * Math.sin(middleAngle), WHEEL_DEPTH + 0.045);
-		plane.rotation.z = middleAngle;
-		return plane;
-	}
-
-	#createBackDisc() {
-		const disc = new THREE.Mesh(new THREE.CylinderGeometry(WHEEL_RADIUS - 0.02, WHEEL_RADIUS - 0.02, WHEEL_DEPTH, 64).rotateX(Math.PI / 2), this.#backMaterial);
-		disc.position.z = WHEEL_DEPTH / 2;
-		return disc;
-	}
-
-	#createRim() {
-		const rim = new THREE.Mesh(new THREE.TorusGeometry(WHEEL_RADIUS + 0.02, 0.08, 24, 128), this.#metalMaterial);
-		rim.position.z = WHEEL_DEPTH / 2;
-		rim.scale.z = 3;
-		return rim;
-	}
-
-	#createHubCap() {
-		const cap = new THREE.Mesh(new THREE.CylinderGeometry(HUB_RADIUS * 0.8, HUB_RADIUS * 0.8, 0.1, 64).rotateX(Math.PI / 2), this.#metalMaterial);
-		cap.position.z = WHEEL_DEPTH + 0.04;
-		return cap;
+		this.#angle = angle;
+		const pointedIndex = findSegmentAtPointer(angle, this.#items.length);
+		if (pointedIndex !== this.#pointedIndex) {
+			this.#pointedIndex = pointedIndex;
+			this.#segmentChangedHandlers.forEach((handler) => handler(pointedIndex));
+		}
 	}
 
 	#fitToHolder() {
-		const width = Math.min(this.#holderElement.clientWidth, MAX_CANVAS_WIDTH);
-		const height = Math.round(width * CANVAS_HEIGHT_RATIO);
-		this.#renderer.setSize(width, height);
+		const width = Math.max(this.#holderElement.clientWidth, 1);
+		const height = Math.max(this.#holderElement.clientHeight, 1);
+		// The canvas is sized by the stylesheet, so that it never makes its holder grow.
+		this.#renderer.setSize(width, height, false);
 		this.#camera.aspect = width / height;
 		this.#camera.updateProjectionMatrix();
 	}
 
+	/** Returns the seconds since the previous frame, capped so that a background tab does not make the animations jump. */
+	#measureFrameSeconds(now) {
+		const seconds = this.#lastFrameTime === null ? 0 : Math.min((now - this.#lastFrameTime) / 1000, MAX_FRAME_SECONDS);
+		this.#lastFrameTime = now;
+		return seconds;
+	}
+
+	#liftWinnerSegment() {
+		this.#segmentGroups.forEach((group, index) => {
+			const targetLift = index === this.#winnerIndex ? this.#winnerLift : 0;
+			group.position.z += (targetLift - group.position.z) * 0.12;
+		});
+	}
+
 	#renderFrame(now) {
+		const deltaSeconds = this.#measureFrameSeconds(now);
+
 		this.#tiltGroup.position.y = prefersReducedMotion ? 0 : Math.sin(now / 900) * 0.05;
 		if (this.#wheelGroup) {
 			this.#wheelGroup.rotation.z = this.#angle;
 		}
-		this.#segmentGroups.forEach((group, index) => {
-			const targetLift = index === this.#winnerIndex ? WINNER_LIFT : 0;
-			group.position.z += (targetLift - group.position.z) * 0.12;
-		});
+		this.#flapper.update(deltaSeconds, this.#angle, this.#items.length);
+		if (!this.#isSpinning) {
+			this.#cameraRig.easeCloseUpTowards(this.#restCloseUpTarget, deltaSeconds);
+		}
+		this.#cameraRig.applyFraming();
+		this.#liftWinnerSegment();
+
 		this.#renderer.render(this.#scene, this.#camera);
 		requestAnimationFrame((time) => this.#renderFrame(time));
 	}

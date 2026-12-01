@@ -1,55 +1,49 @@
 import { Wheel } from "./wheel/Wheel.js";
 import { GitHubClient } from "./github/GitHubClient.js";
 import { CreatedIssuesSource } from "./github/sources/CreatedIssuesSource.js";
+import { TickSound } from "./audio/TickSound.js";
+import { RepositoryColorPalette } from "./colors/RepositoryColorPalette.js";
+import { SoundPreferenceStorage } from "./storage/SoundPreferenceStorage.js";
 import { TokenStorage } from "./storage/TokenStorage.js";
+import { IssueCaption } from "./ui/IssueCaption.js";
 import { ResultPanel } from "./ui/ResultPanel.js";
+import { SoundToggle } from "./ui/SoundToggle.js";
 import { TokenForm } from "./ui/TokenForm.js";
+import { ZoomResetButton } from "./ui/ZoomResetButton.js";
+import { IssueWheelController } from "./app/IssueWheelController.js";
 
-const wheel = new Wheel(document.querySelector("#wheel-canvas-holder"));
 const resultPanel = new ResultPanel();
 const tokenForm = new TokenForm();
 const tokenStorage = new TokenStorage();
+const soundToggle = new SoundToggle();
+const soundPreferenceStorage = new SoundPreferenceStorage();
+const tickSound = new TickSound(soundPreferenceStorage.loadMuted());
 
-function formatIssueLabel(issue) {
-	return `#${issue.number} ${issue.title}`;
-}
+const controller = new IssueWheelController({
+	wheel: new Wheel(document.querySelector("#wheel-canvas-holder")),
+	resultPanel,
+	issueCaption: new IssueCaption(),
+	zoomResetButton: new ZoomResetButton(),
+	tokenForm,
+	tickSound,
+	colorPalette: new RepositoryColorPalette(),
+	createIssueSource: (token) => new CreatedIssuesSource(new GitHubClient(token)),
+});
 
-/** Swap the source here (or make it selectable) to feed the wheel with other issues, e.g. assigned ones. */
-function createIssueSource(token) {
-	return new CreatedIssuesSource(new GitHubClient(token));
-}
-
-async function loadIssues(token) {
-	resultPanel.setSpinEnabled(false);
-	resultPanel.setMessage("Loading issues…");
-	try {
-		const issues = await createIssueSource(token).fetchIssues();
-		wheel.setItems(issues.map(formatIssueLabel));
-		resultPanel.setIssueCount(issues.length);
-		resultPanel.setSpinEnabled(issues.length > 0);
-		resultPanel.setMessage(issues.length > 0 ? "Spin the wheel to pick an issue." : "No open issue found.");
-	} catch (error) {
-		resultPanel.setMessage(`Could not load issues: ${error.message}`);
-		tokenForm.openSettings();
-	}
-}
-
-async function spinWheel() {
-	resultPanel.setSpinEnabled(false);
-	resultPanel.setMessage("The wheel is spinning…");
-	const pickedLabel = await wheel.spin();
-	resultPanel.setMessage(pickedLabel ?? "Nothing to pick.");
-	resultPanel.setSpinEnabled(true);
-}
+soundToggle.setMuted(soundPreferenceStorage.loadMuted());
+soundToggle.onToggled((isMuted) => {
+	tickSound.setMuted(isMuted);
+	soundPreferenceStorage.saveMuted(isMuted);
+});
 
 tokenForm.onTokenSubmitted((token) => {
 	tokenStorage.save(token);
-	loadIssues(token);
+	controller.loadIssues(token);
 });
-resultPanel.onSpinRequested(spinWheel);
+resultPanel.onSpinRequested(() => controller.spin());
 
 const savedToken = tokenStorage.load();
 if (savedToken !== null) {
 	tokenForm.setToken(savedToken);
-	loadIssues(savedToken);
+	controller.loadIssues(savedToken);
 }
