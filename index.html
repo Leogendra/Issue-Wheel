@@ -26,12 +26,9 @@
 			<button class="secondary-button zoom-reset" id="zoom-reset-button" hidden>Reset zoom</button>
 		</div>
 		<div class="card">
-			<header class="card-header">
+			<header class="card-header" id="card-header" hidden>
 				<div class="card-header-row">
-					<label class="source-picker">
-						<span class="source-label">Source</span>
-						<select id="source-select" aria-label="What to load from GitHub"></select>
-					</label>
+					<div id="result" aria-live="polite"></div>
 					<button class="secondary-button icon-button" id="settings-button" aria-label="GitHub account" aria-expanded="false" title="GitHub account" hidden>
 						<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>
 					</button>
@@ -77,7 +74,6 @@
 					</p>
 				</section>
 				<section id="connected" hidden>
-					<div id="result" aria-live="polite"></div>
 					<div class="caption" id="caption">
 						<span class="caption-swatch" id="caption-swatch" hidden></span>
 						<div class="caption-text">
@@ -90,6 +86,10 @@
 				<section class="account" id="account" hidden>
 					<h2>GitHub account</h2>
 					<p class="onboarding-lead">Connected as <strong id="account-login"></strong>. The token is stored in this browser.</p>
+					<label class="source-picker">
+						<span class="source-label">Source</span>
+						<select id="source-select" aria-label="What to load from GitHub"></select>
+					</label>
 					<div class="account-actions">
 						<a class="secondary-button" href="https://github.com/settings/tokens/new?scopes=repo&amp;description=Issue%20Wheel" target="_blank" rel="noopener">Create a new token</a>
 						<button class="secondary-button danger-button" id="disconnect-button">Disconnect</button>

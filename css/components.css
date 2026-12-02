@@ -36,10 +36,10 @@
 
 .source-picker {
 	display: flex;
-	flex: 1;
 	align-items: center;
 	gap: 10px;
 	min-width: 0;
+	margin: 12px 0;
 }
 
 .source-label {
@@ -78,10 +78,10 @@
 }
 
 #result {
+	flex: 1;
+	min-width: 0;
 	color: var(--mut);
 	font-weight: 600;
-	margin: 4px 0 8px;
-	min-height: 1.5em;
 }
 
 .caption {

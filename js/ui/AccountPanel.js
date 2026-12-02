@@ -6,6 +6,7 @@ const CHECKING_LABEL = "Checking with GitHub…";
  * the onboarding guide where the user pastes a token, the pick block, or the account view opened by the gear button.
  */
 export class AccountPanel {
+	#headerElement = document.querySelector("#card-header");
 	#onboardingElement = document.querySelector("#onboarding");
 	#connectedElement = document.querySelector("#connected");
 	#accountElement = document.querySelector("#account");
@@ -41,14 +42,16 @@ export class AccountPanel {
 	showOnboarding() {
 		this.#isConnected = false;
 		this.#show(this.#onboardingElement);
+		this.#headerElement.hidden = true;
 		this.#settingsButton.hidden = true;
 		this.#updateSteps();
 	}
 
-	/** Shows the pick block and the gear button. */
+	/** Shows the pick block and the header bar with the gear button. */
 	showConnected() {
 		this.#isConnected = true;
 		this.#show(this.#connectedElement);
+		this.#headerElement.hidden = false;
 		this.#settingsButton.hidden = false;
 		this.#settingsButton.setAttribute("aria-expanded", "false");
 	}
