@@ -5,7 +5,7 @@ const TOKEN_PROMPT_LABELS = ["Your issues", "will appear", "on this wheel", "onc
 const UNAUTHORIZED_STATUS = 401;
 
 function formatIssueLabel(issue) {
-	return `#${issue.number} ${issue.title}`;
+	return issue.number === null ? issue.title : `#${issue.number} ${issue.title}`;
 }
 
 /** Tells the user why GitHub did not accept the token: a refused token is theirs to fix, anything else is not. */
@@ -31,6 +31,7 @@ export class IssueWheelController {
 	#createIssueSource;
 	#fetchLogin;
 	#issues = [];
+	#messages = null;
 	#captionContents = [];
 	#colorsEnabled = true;
 
@@ -86,8 +87,7 @@ export class IssueWheelController {
 		this.#tokenStorage.save(token);
 		this.#accountPanel.setLogin(login);
 		this.#accountPanel.showConnected();
-		this.#sourcePicker.setInteractive(true);
-		await this.#loadIssues(token);
+		await this.#loadIssues(token, { refreshChoices: true });
 	}
 
 	/** Forgets the token and goes back to the onboarding guide. */
@@ -97,11 +97,19 @@ export class IssueWheelController {
 		this.#showOnboarding();
 	}
 
-	/** Loads the issues again, e.g. because another source was picked. */
+	/** Loads the issues of another source, and the choices it offers, e.g. the repositories to pick from. */
+	async changeSource() {
+		const token = this.#tokenStorage.load();
+		if (token !== null) {
+			await this.#loadIssues(token, { refreshChoices: true });
+		}
+	}
+
+	/** Loads the issues again with the same source, e.g. because another choice was picked in its list. */
 	async reload() {
 		const token = this.#tokenStorage.load();
 		if (token !== null) {
-			await this.#loadIssues(token);
+			await this.#loadIssues(token, { refreshChoices: false });
 		}
 	}
 
@@ -117,14 +125,21 @@ export class IssueWheelController {
 		this.#accountPanel.showOnboarding();
 	}
 
-	async #loadIssues(token) {
+	/** The lists are locked while loading, so a slow answer cannot overwrite the wheel of a later choice. */
+	async #loadIssues(token, { refreshChoices }) {
 		this.#resultPanel.setSpinEnabled(false);
 		this.#resultPanel.setMessage("Loading issues…");
+		this.#sourcePicker.setInteractive(false);
 		try {
-			const issues = await this.#createIssueSource(token).fetchIssues();
-			this.#showIssues(issues);
+			const source = this.#createIssueSource(token);
+			if (refreshChoices) {
+				this.#sourcePicker.setChoices(await source.fetchChoices());
+			}
+			this.#showIssues(await source.fetchIssues(), source.messages);
 		} catch (error) {
 			this.#resultPanel.setMessage(`Could not load issues: ${error.message}`);
+		} finally {
+			this.#sourcePicker.setInteractive(true);
 		}
 	}
 
@@ -140,7 +155,7 @@ export class IssueWheelController {
 		if (winnerIndex === null) {
 			this.#resultPanel.setMessage("Nothing to pick.");
 		} else {
-			this.#resultPanel.setMessage("Your next issue:");
+			this.#resultPanel.setMessage(this.#messages.winner);
 			this.#issueCaption.showWinner(this.#captionContents[winnerIndex]);
 		}
 		this.#resultPanel.setSpinEnabled(true);
@@ -159,12 +174,13 @@ export class IssueWheelController {
 	setColorsEnabled(isEnabled) {
 		this.#colorsEnabled = isEnabled;
 		if (this.#issues.length > 0) {
-			this.#showIssues(this.#issues);
+			this.#showIssues(this.#issues, this.#messages);
 		}
 	}
 
-	#showIssues(issues) {
+	#showIssues(issues, messages) {
 		this.#issues = issues;
+		this.#messages = messages;
 		this.#captionContents = issues.map((issue) => ({
 			color: this.#colorsEnabled ? this.#colorPalette.colorFor(issue.repositoryName) : null,
 			repositoryName: issue.repositoryName,
@@ -174,7 +190,7 @@ export class IssueWheelController {
 		this.#issueCaption.clear();
 		this.#zoomResetButton.setEnabled(this.#wheel.canResetZoom);
 		this.#resultPanel.setSpinEnabled(issues.length > 0);
-		this.#resultPanel.setMessage(issues.length > 0 ? `${issues.length} open issue${issues.length > 1 ? "s" : ""}` : "No open issue found.");
+		this.#resultPanel.setMessage(issues.length > 0 ? messages.count(issues.length) : messages.none);
 	}
 
 	#handleSegmentChanged(index) {

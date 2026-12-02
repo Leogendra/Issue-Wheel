@@ -1,10 +1,24 @@
 /**
  * @typedef {Object} Issue
- * @property {number} number
+ * @property {number | null} number null when the entry is not an issue, e.g. a repository
  * @property {string} title
  * @property {string} repositoryName
  * @property {string} url
  */
+
+/**
+ * @typedef {Object} Messages what the UI says about the entries of a route
+ * @property {string} winner shown above the picked entry
+ * @property {(count: number) => string} count
+ * @property {string} none
+ */
+
+/** @type {Messages} */
+const ISSUE_MESSAGES = {
+	winner: "Your next issue:",
+	count: (count) => `${count} open issue${count > 1 ? "s" : ""}`,
+	none: "No open issue found.",
+};
 
 /**
  * Contract of an issue "route": each implementation decides which GitHub issues it returns
@@ -14,5 +28,15 @@ export class IssueSource {
 	/** @returns {Promise<Issue[]>} */
 	async fetchIssues() {
 		throw new Error(`${this.constructor.name} must implement fetchIssues()`);
+	}
+
+	/** The `{ id, label }` entries of the second list the user picks from before the issues are fetched; null when the route has none. */
+	async fetchChoices() {
+		return null;
+	}
+
+	/** @returns {Messages} */
+	get messages() {
+		return ISSUE_MESSAGES;
 	}
 }

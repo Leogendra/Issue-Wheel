@@ -1,6 +1,6 @@
 import { Wheel } from "./wheel/Wheel.js";
 import { GitHubClient } from "./github/GitHubClient.js";
-import { ISSUE_SOURCES } from "./github/sources/issueSources.js";
+import { ISSUE_SOURCES, IssueSourceFactory } from "./github/sources/issueSources.js";
 import { TickSound } from "./audio/TickSound.js";
 import { RepositoryColorPalette } from "./colors/RepositoryColorPalette.js";
 import { ColorPreferenceStorage } from "./storage/ColorPreferenceStorage.js";
@@ -25,6 +25,7 @@ const colorsToggle = new ColorsToggle();
 const colorPreferenceStorage = new ColorPreferenceStorage();
 const sourcePicker = new SourcePicker();
 sourcePicker.setSources(ISSUE_SOURCES);
+const issueSourceFactory = new IssueSourceFactory();
 
 const controller = new IssueWheelController({
 	wheel: new Wheel(document.querySelector("#wheel-canvas-holder"), document.querySelector("#wheel-frame")),
@@ -37,7 +38,7 @@ const controller = new IssueWheelController({
 	colorPalette: new RepositoryColorPalette(),
 	colorsToggle,
 	sourcePicker,
-	createIssueSource: (token) => ISSUE_SOURCES.find(({ id }) => id === sourcePicker.selectedId).create(token),
+	createIssueSource: (token) => issueSourceFactory.create(sourcePicker.selectedId, token, () => sourcePicker.selectedChoiceId),
 	fetchLogin: async (token) => (await new GitHubClient(token).getJson("/user")).login,
 });
 
@@ -57,7 +58,11 @@ colorsToggle.onToggled((isEnabled) => {
 
 accountPanel.onTokenSubmitted((token) => controller.connect(token));
 accountPanel.onDisconnectRequested(() => controller.disconnect());
-sourcePicker.onChanged(() => controller.reload());
+sourcePicker.onChanged(() => {
+	issueSourceFactory.forgetRepositories();
+	controller.changeSource();
+});
+sourcePicker.onChoiceChanged(() => controller.reload());
 resultPanel.onSpinRequested(() => controller.spin());
 
 controller.start();

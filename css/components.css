@@ -42,7 +42,12 @@
 	margin: 12px 0;
 }
 
+.source-picker[hidden] {
+	display: none;
+}
+
 .source-label {
+	min-width: 6.5rem;
 	color: var(--mut);
 	font-size: .8rem;
 	font-weight: 600;
