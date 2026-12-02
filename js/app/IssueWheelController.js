@@ -16,13 +16,14 @@ export class IssueWheelController {
 	#tickSound;
 	#colorPalette;
 	#colorsToggle;
+	#sourcePicker;
 	#createIssueSource;
 	#issues = [];
 	#captionContents = [];
 	#colorsEnabled = true;
 
-	/** `createIssueSource(token)` returns the IssueSource feeding the wheel: swap it to pick other issues, e.g. assigned ones. */
-	constructor({ wheel, resultPanel, issueCaption, zoomResetButton, tokenForm, tickSound, colorPalette, colorsToggle, createIssueSource }) {
+	/** `createIssueSource(token)` returns the IssueSource feeding the wheel, the one currently chosen in the source picker. */
+	constructor({ wheel, resultPanel, issueCaption, zoomResetButton, tokenForm, tickSound, colorPalette, colorsToggle, sourcePicker, createIssueSource }) {
 		this.#wheel = wheel;
 		this.#resultPanel = resultPanel;
 		this.#issueCaption = issueCaption;
@@ -31,6 +32,7 @@ export class IssueWheelController {
 		this.#tickSound = tickSound;
 		this.#colorPalette = colorPalette;
 		this.#colorsToggle = colorsToggle;
+		this.#sourcePicker = sourcePicker;
 		this.#createIssueSource = createIssueSource;
 		wheel.onSegmentChanged((index) => this.#handleSegmentChanged(index));
 		zoomResetButton.setEnabled(false);
@@ -63,6 +65,7 @@ export class IssueWheelController {
 		this.#resultPanel.setSpinEnabled(false);
 		this.#zoomResetButton.setEnabled(false);
 		this.#colorsToggle.setInteractive(false);
+		this.#sourcePicker.setInteractive(false);
 		this.#resultPanel.setMessage("The wheel is spinning…");
 		this.#tickSound.prepare();
 		const winnerIndex = await this.#wheel.spin();
@@ -75,6 +78,7 @@ export class IssueWheelController {
 		this.#resultPanel.setSpinEnabled(true);
 		this.#zoomResetButton.setEnabled(this.#wheel.canResetZoom);
 		this.#colorsToggle.setInteractive(true);
+		this.#sourcePicker.setInteractive(true);
 	}
 
 	resetZoom() {

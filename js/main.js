@@ -1,6 +1,5 @@
 import { Wheel } from "./wheel/Wheel.js";
-import { GitHubClient } from "./github/GitHubClient.js";
-import { CreatedIssuesSource } from "./github/sources/CreatedIssuesSource.js";
+import { ISSUE_SOURCES } from "./github/sources/issueSources.js";
 import { TickSound } from "./audio/TickSound.js";
 import { RepositoryColorPalette } from "./colors/RepositoryColorPalette.js";
 import { ColorPreferenceStorage } from "./storage/ColorPreferenceStorage.js";
@@ -10,6 +9,7 @@ import { ColorsToggle } from "./ui/ColorsToggle.js";
 import { IssueCaption } from "./ui/IssueCaption.js";
 import { ResultPanel } from "./ui/ResultPanel.js";
 import { SoundToggle } from "./ui/SoundToggle.js";
+import { SourcePicker } from "./ui/SourcePicker.js";
 import { TokenForm } from "./ui/TokenForm.js";
 import { ZoomResetButton } from "./ui/ZoomResetButton.js";
 import { IssueWheelController } from "./app/IssueWheelController.js";
@@ -22,6 +22,8 @@ const soundPreferenceStorage = new SoundPreferenceStorage();
 const tickSound = new TickSound(soundPreferenceStorage.loadMuted());
 const colorsToggle = new ColorsToggle();
 const colorPreferenceStorage = new ColorPreferenceStorage();
+const sourcePicker = new SourcePicker();
+sourcePicker.setSources(ISSUE_SOURCES);
 
 const controller = new IssueWheelController({
 	wheel: new Wheel(document.querySelector("#wheel-canvas-holder"), document.querySelector("#wheel-frame")),
@@ -32,7 +34,8 @@ const controller = new IssueWheelController({
 	tickSound,
 	colorPalette: new RepositoryColorPalette(),
 	colorsToggle,
-	createIssueSource: (token) => new CreatedIssuesSource(new GitHubClient(token)),
+	sourcePicker,
+	createIssueSource: (token) => ISSUE_SOURCES.find(({ id }) => id === sourcePicker.selectedId).create(token),
 });
 
 soundToggle.setMuted(soundPreferenceStorage.loadMuted());
@@ -53,6 +56,12 @@ tokenForm.onTokenSubmitted((token) => {
 	tokenStorage.save(token);
 	tokenForm.setHighlighted(false);
 	controller.loadIssues(token);
+});
+sourcePicker.onChanged(() => {
+	const token = tokenStorage.load();
+	if (token !== null) {
+		controller.loadIssues(token);
+	}
 });
 resultPanel.onSpinRequested(() => controller.spin());
 

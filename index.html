@@ -23,27 +23,41 @@
 	<main>
 		<div class="stage" id="wheel-frame">
 			<div class="shadow"></div>
+			<button class="secondary-button zoom-reset" id="zoom-reset-button" hidden>Reset zoom</button>
 		</div>
 		<div class="card">
-			<div id="result" aria-live="polite">Load your issues, then spin the wheel.</div>
-			<div class="caption" id="caption">
-				<span class="caption-swatch" id="caption-swatch" hidden></span>
-				<div class="caption-text">
-					<div class="caption-repository" id="caption-repository"></div>
-					<div class="caption-title" id="caption-title"></div>
+			<header class="card-header">
+				<div class="card-header-row">
+					<label class="source-picker">
+						<span class="source-label">Source</span>
+						<select id="source-select" aria-label="What to load from GitHub"></select>
+					</label>
+					<button class="secondary-button icon-button" id="settings-button" aria-label="GitHub settings" title="GitHub settings">⚙️</button>
 				</div>
+				<div id="token-form" hidden>
+					<input type="password" id="token-input" autocomplete="off" aria-label="GitHub personal access token" placeholder="GitHub personal access token">
+					<button class="secondary-button" id="load-button">Save token and load issues</button>
+				</div>
+			</header>
+			<div class="card-main">
+				<div id="result" aria-live="polite">Load your issues, then spin the wheel.</div>
+				<div class="caption" id="caption">
+					<span class="caption-swatch" id="caption-swatch" hidden></span>
+					<div class="caption-text">
+						<div class="caption-repository" id="caption-repository"></div>
+						<div class="caption-title" id="caption-title"></div>
+					</div>
+				</div>
+				<button class="spin-button" id="spin-button" disabled>Spin the wheel</button>
 			</div>
-			<button class="spin-button" id="spin-button" disabled>Spin the wheel</button>
-			<div class="button-row">
-				<button class="secondary-button" id="zoom-reset-button" disabled>Reset zoom</button>
-				<button class="secondary-button" id="sound-toggle">Sound: on</button>
-				<button class="secondary-button" id="colors-toggle">Colors: on</button>
-				<button class="secondary-button" id="settings-button" aria-label="GitHub settings" title="GitHub settings">⚙️</button>
-			</div>
-			<div id="token-form" hidden>
-				<input type="password" id="token-input" autocomplete="off" aria-label="GitHub personal access token" placeholder="GitHub personal access token">
-				<button class="secondary-button" id="load-button">Save token and load issues</button>
-			</div>
+			<footer class="card-dock">
+				<button class="secondary-button icon-button" id="sound-toggle" aria-pressed="true" aria-label="Sound" title="Sound: on">
+					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z" /><path d="M15.5 8.5a5 5 0 0 1 0 7" /><path d="M18.5 5.5a9 9 0 0 1 0 13" /><line class="icon-slash" x1="3" y1="3" x2="21" y2="21" /></svg>
+				</button>
+				<button class="secondary-button icon-button" id="colors-toggle" aria-pressed="true" aria-label="Repository colors" title="Colors: on">
+					<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" /><line class="icon-slash" x1="3" y1="3" x2="21" y2="21" /></svg>
+				</button>
+			</footer>
 		</div>
 	</main>
 	<script type="module" src="js/main.js"></script>

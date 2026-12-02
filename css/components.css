@@ -3,8 +3,70 @@
 	z-index: 2;
 	background: var(--card);
 	border-radius: 28px;
-	padding: 18px;
+	overflow: hidden;
 	box-shadow: 0 -6px 30px rgba(40, 50, 90, .12);
+}
+
+/* The card has three bands: the header says what the wheel is filled with, the main part is the pick, the dock holds the preferences. */
+.card-header,
+.card-dock {
+	padding: 12px 18px;
+	background: var(--dock);
+}
+
+.card-header {
+	border-bottom: 1px solid var(--line);
+}
+
+.card-dock {
+	display: flex;
+	gap: 8px;
+	border-top: 1px solid var(--line);
+}
+
+.card-main {
+	padding: 18px;
+}
+
+.card-header-row {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.source-picker {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	gap: 10px;
+	min-width: 0;
+}
+
+.source-label {
+	color: var(--mut);
+	font-size: .8rem;
+	font-weight: 600;
+	letter-spacing: .06em;
+	text-transform: uppercase;
+}
+
+.source-picker select {
+	flex: 1;
+	min-width: 0;
+	padding: 8px 10px;
+	border: 1px solid var(--line);
+	border-radius: 12px;
+	background: var(--card);
+	color: var(--fg);
+	font: inherit;
+	font-size: .95rem;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.source-picker select:disabled {
+	opacity: .5;
+	cursor: default;
 }
 
 .meta {
@@ -93,7 +155,7 @@ input[type="password"] {
 	padding: 10px;
 	border: 1px solid var(--line);
 	border-radius: 14px;
-	background: transparent;
+	background: var(--card);
 	color: var(--fg);
 	font: 14px/1.5 ui-monospace, Menlo, Consolas, monospace;
 }
@@ -115,21 +177,68 @@ input[type="password"] {
 	cursor: default;
 }
 
-/* All the secondary buttons share one line at the bottom of the card; they wrap only on a very narrow card. */
-.button-row {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 6px;
+.card-header .secondary-button,
+.card-dock .secondary-button {
+	margin-top: 0;
 }
 
-.button-row .secondary-button {
-	padding: 8px 10px;
+.icon-button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 40px;
+	height: 40px;
+	padding: 0;
+	font-size: 1.1rem;
+	line-height: 1;
+}
+
+.icon-button svg {
+	width: 20px;
+	height: 20px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+/* A toggle looks lit while on and dim, with a slash through its icon, while off. */
+.icon-button[aria-pressed] {
+	background: var(--card);
+}
+
+.icon-button[aria-pressed="false"] {
+	background: transparent;
+	color: var(--mut);
+}
+
+.icon-slash {
+	display: none;
+}
+
+.icon-button[aria-pressed="false"] .icon-slash {
+	display: inline;
+}
+
+/* The zoom button floats on the wheel stage, above the canvas, and only exists while the wheel is zoomed. */
+.zoom-reset {
+	position: absolute;
+	top: 12px;
+	right: 12px;
+	z-index: 2;
+	margin-top: 0;
+	padding: 8px 14px;
+	background: var(--card);
 	font-size: .9rem;
-	white-space: nowrap;
+}
+
+.zoom-reset[hidden] {
+	display: none;
 }
 
 /* The "⚙️" button pulses until a token is saved, so that a first-time visitor knows where to start. */
-.secondary-button.is-highlighted {
+.icon-button.is-highlighted {
 	border-color: #1a5adf;
 	background: rgba(26, 90, 223, .14);
 	animation: highlight-pulse 1.6s ease-in-out infinite;
@@ -146,13 +255,14 @@ input[type="password"] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.secondary-button.is-highlighted {
+	.icon-button.is-highlighted {
 		animation: none;
 	}
 }
 
 button:focus-visible,
-input:focus-visible {
+input:focus-visible,
+select:focus-visible {
 	outline: 3px solid #1a5adf;
 	outline-offset: 2px;
 }
