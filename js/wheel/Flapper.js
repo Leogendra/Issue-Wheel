@@ -11,8 +11,8 @@ const MAX_DEFLECTION_PER_SPACING = 0.9;
 const PUSH_LENGTH = 0.05;
 const MAX_PUSH_LENGTH_PER_SPACING = 0.85;
 // Stiff enough for the tip to stay against the peg at spinning speed, with the same damping ratio as before.
-const SPRING_STIFFNESS = 3200;
-const SPRING_DAMPING = 42;
+const SPRING_STIFFNESS = 1500;
+const SPRING_DAMPING = 10;
 // Between these peg rates the spring stops having the time to bring the tip back down between two pegs, until the pegs sweep it up to CARRIED_TIP_DEFLECTION, well above the pegs, whatever their spacing.
 const CARRY_START_SEGMENTS_PER_SECOND = 8;
 const CARRY_FULL_SEGMENTS_PER_SECOND = 16;
