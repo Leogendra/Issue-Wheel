@@ -12,6 +12,12 @@ export class GitHubClient {
 		this.#token = token;
 	}
 
+	/** Fetches a single resource, e.g. `/user`, and returns its parsed JSON. */
+	async getJson(path) {
+		const response = await this.#request(`${API_BASE_URL}${path}`);
+		return response.json();
+	}
+
 	/** Fetches every page of a list endpoint and returns the concatenated items. */
 	async getAllPages(path, queryParameters = {}) {
 		const query = new URLSearchParams({ ...queryParameters, per_page: ITEMS_PER_PAGE });

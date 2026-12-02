@@ -32,23 +32,74 @@
 						<span class="source-label">Source</span>
 						<select id="source-select" aria-label="What to load from GitHub"></select>
 					</label>
-					<button class="secondary-button icon-button" id="settings-button" aria-label="GitHub settings" title="GitHub settings">⚙️</button>
-				</div>
-				<div id="token-form" hidden>
-					<input type="password" id="token-input" autocomplete="off" aria-label="GitHub personal access token" placeholder="GitHub personal access token">
-					<button class="secondary-button" id="load-button">Save token and load issues</button>
+					<button class="secondary-button icon-button" id="settings-button" aria-label="GitHub account" aria-expanded="false" title="GitHub account" hidden>
+						<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>
+					</button>
 				</div>
 			</header>
 			<div class="card-main">
-				<div id="result" aria-live="polite">Load your issues, then spin the wheel.</div>
-				<div class="caption" id="caption">
-					<span class="caption-swatch" id="caption-swatch" hidden></span>
-					<div class="caption-text">
-						<div class="caption-repository" id="caption-repository"></div>
-						<div class="caption-title" id="caption-title"></div>
+				<section class="onboarding" id="onboarding" hidden>
+					<h2>Connect your GitHub account</h2>
+					<p class="onboarding-lead">Issue Wheel needs a personal access token to read your open issues. It takes about a minute.</p>
+					<ol class="steps">
+						<li class="step is-active" id="step-create">
+							<span class="step-dot" aria-hidden="true">1</span>
+							<div class="step-body">
+								<div class="step-title">Create a token on GitHub</div>
+								<p class="step-hint">The form opens pre-filled. Pick an expiration, then click <strong>Generate token</strong> at the bottom.</p>
+								<div class="chips">
+									<span class="chip">note: Issue Wheel</span>
+									<span class="chip">scope: repo</span>
+								</div>
+								<a class="spin-button is-link" href="https://github.com/settings/tokens/new?scopes=repo&amp;description=Issue%20Wheel" target="_blank" rel="noopener">
+									Open GitHub
+									<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7" /><path d="M8 7h9v9" /></svg>
+								</a>
+							</div>
+						</li>
+						<li class="step" id="step-paste">
+							<span class="step-dot" aria-hidden="true">2</span>
+							<div class="step-body">
+								<div class="step-title">Paste it here</div>
+								<p class="step-hint">The token starts with <span class="chip">ghp_</span>. GitHub shows it only once, so copy it before leaving the page.</p>
+								<form id="token-form">
+									<div class="token-field">
+										<input type="password" id="token-input" autocomplete="off" spellcheck="false" aria-label="GitHub personal access token" aria-describedby="token-error" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx">
+										<button type="button" class="reveal-button" id="reveal-button" aria-pressed="false">Show</button>
+									</div>
+									<p class="token-error" id="token-error" role="alert" hidden>
+										<span id="token-error-message"></span>
+										<span class="token-error-hint" id="token-error-hint"></span>
+									</p>
+									<button type="submit" class="spin-button" id="connect-button">Connect and load my issues</button>
+								</form>
+							</div>
+						</li>
+					</ol>
+					<p class="trust">
+						<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
+						<span>The token stays in this browser and is sent only to api.github.com. There is no server. Issue Wheel only reads your issues.</span>
+					</p>
+				</section>
+				<section id="connected" hidden>
+					<div id="result" aria-live="polite"></div>
+					<div class="caption" id="caption">
+						<span class="caption-swatch" id="caption-swatch" hidden></span>
+						<div class="caption-text">
+							<div class="caption-repository" id="caption-repository"></div>
+							<div class="caption-title" id="caption-title"></div>
+						</div>
 					</div>
-				</div>
-				<button class="spin-button" id="spin-button" disabled>Spin the wheel</button>
+					<button class="spin-button" id="spin-button" disabled>Spin the wheel</button>
+				</section>
+				<section class="account" id="account" hidden>
+					<h2>GitHub account</h2>
+					<p class="onboarding-lead">Connected as <strong id="account-login"></strong>. The token is stored in this browser.</p>
+					<div class="account-actions">
+						<a class="secondary-button" href="https://github.com/settings/tokens/new?scopes=repo&amp;description=Issue%20Wheel" target="_blank" rel="noopener">Create a new token</a>
+						<button class="secondary-button danger-button" id="disconnect-button">Disconnect</button>
+					</div>
+				</section>
 			</div>
 			<footer class="card-dock">
 				<button class="secondary-button icon-button" id="sound-toggle" aria-pressed="true" aria-label="Sound" title="Sound: on">

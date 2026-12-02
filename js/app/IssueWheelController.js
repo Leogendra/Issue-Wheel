@@ -1,9 +1,19 @@
+import { GitHubApiError } from "../github/GitHubApiError.js";
+
 const NEUTRAL_COLOR = "#7b8294";
-const TOKEN_PROMPT_LABEL = "Click the ⚙️ button";
-const TOKEN_PROMPT_SEGMENT_COUNT = 4;
+const TOKEN_PROMPT_LABELS = ["Your issues", "will appear", "on this wheel", "once connected"];
+const UNAUTHORIZED_STATUS = 401;
 
 function formatIssueLabel(issue) {
 	return `#${issue.number} ${issue.title}`;
+}
+
+/** Tells the user why GitHub did not accept the token: a refused token is theirs to fix, anything else is not. */
+function describeConnectionError(error) {
+	if (error instanceof GitHubApiError && error.status === UNAUTHORIZED_STATUS) {
+		return { message: "GitHub refused this token.", hint: "Check that you copied all of it, and that it has not expired or been revoked." };
+	}
+	return { message: "Could not reach GitHub.", hint: error.message };
 }
 
 /** Connects the issue source to the wheel and the UI: loads issues, shows what is under the pointer while spinning, then the winner. */
@@ -12,44 +22,102 @@ export class IssueWheelController {
 	#resultPanel;
 	#issueCaption;
 	#zoomResetButton;
-	#tokenForm;
+	#accountPanel;
+	#tokenStorage;
 	#tickSound;
 	#colorPalette;
 	#colorsToggle;
 	#sourcePicker;
 	#createIssueSource;
+	#fetchLogin;
 	#issues = [];
 	#captionContents = [];
 	#colorsEnabled = true;
 
-	/** `createIssueSource(token)` returns the IssueSource feeding the wheel, the one currently chosen in the source picker. */
-	constructor({ wheel, resultPanel, issueCaption, zoomResetButton, tokenForm, tickSound, colorPalette, colorsToggle, sourcePicker, createIssueSource }) {
+	/**
+	 * `createIssueSource(token)` returns the IssueSource feeding the wheel, the one currently chosen in the source picker.
+	 * `fetchLogin(token)` resolves with the login of the token's owner, and rejects when GitHub does not accept the token.
+	 */
+	constructor({ wheel, resultPanel, issueCaption, zoomResetButton, accountPanel, tokenStorage, tickSound, colorPalette, colorsToggle, sourcePicker, createIssueSource, fetchLogin }) {
 		this.#wheel = wheel;
 		this.#resultPanel = resultPanel;
 		this.#issueCaption = issueCaption;
 		this.#zoomResetButton = zoomResetButton;
-		this.#tokenForm = tokenForm;
+		this.#accountPanel = accountPanel;
+		this.#tokenStorage = tokenStorage;
 		this.#tickSound = tickSound;
 		this.#colorPalette = colorPalette;
 		this.#colorsToggle = colorsToggle;
 		this.#sourcePicker = sourcePicker;
 		this.#createIssueSource = createIssueSource;
+		this.#fetchLogin = fetchLogin;
 		wheel.onSegmentChanged((index) => this.#handleSegmentChanged(index));
 		zoomResetButton.setEnabled(false);
 		zoomResetButton.onResetRequested(() => this.resetZoom());
 	}
 
-	/** Fills the wheel with a few segments telling the user to set a token, since there is no issue to show yet; the wheel cannot be spun. */
-	showTokenPrompt() {
-		const promptItems = Array.from({ length: TOKEN_PROMPT_SEGMENT_COUNT }, () => ({ label: TOKEN_PROMPT_LABEL, color: NEUTRAL_COLOR }));
-		this.#wheel.setItems(promptItems);
+	/** Connects with the saved token, or opens the onboarding guide when there is none. */
+	async start() {
+		const token = this.#tokenStorage.load();
+		if (token === null) {
+			this.#showOnboarding();
+			return;
+		}
+		this.#accountPanel.setToken(token);
+		this.#accountPanel.showConnected();
+		this.#resultPanel.setSpinEnabled(false);
+		this.#resultPanel.setMessage("Loading issues…");
+		await this.connect(token);
+	}
+
+	/** Asks GitHub whether the token is valid; if so, saves it and loads the issues, otherwise goes back to the onboarding guide with the reason. */
+	async connect(token) {
+		this.#accountPanel.setChecking(true);
+		let login;
+		try {
+			login = await this.#fetchLogin(token);
+		} catch (error) {
+			this.#showOnboarding();
+			this.#accountPanel.showError(describeConnectionError(error));
+			return;
+		} finally {
+			this.#accountPanel.setChecking(false);
+		}
+		this.#tokenStorage.save(token);
+		this.#accountPanel.setLogin(login);
+		this.#accountPanel.showConnected();
+		this.#sourcePicker.setInteractive(true);
+		await this.#loadIssues(token);
+	}
+
+	/** Forgets the token and goes back to the onboarding guide. */
+	disconnect() {
+		this.#tokenStorage.clear();
+		this.#accountPanel.setToken("");
+		this.#showOnboarding();
+	}
+
+	/** Loads the issues again, e.g. because another source was picked. */
+	async reload() {
+		const token = this.#tokenStorage.load();
+		if (token !== null) {
+			await this.#loadIssues(token);
+		}
+	}
+
+	/** Fills the wheel with a few segments saying that issues will come, since there is none to show yet; the wheel cannot be spun. */
+	#showOnboarding() {
+		this.#issues = [];
+		this.#captionContents = [];
+		this.#wheel.setItems(TOKEN_PROMPT_LABELS.map((label) => ({ label, color: NEUTRAL_COLOR })));
 		this.#issueCaption.clear();
 		this.#zoomResetButton.setEnabled(false);
 		this.#resultPanel.setSpinEnabled(false);
-		this.#resultPanel.setMessage(TOKEN_PROMPT_LABEL);
+		this.#sourcePicker.setInteractive(false);
+		this.#accountPanel.showOnboarding();
 	}
 
-	async loadIssues(token) {
+	async #loadIssues(token) {
 		this.#resultPanel.setSpinEnabled(false);
 		this.#resultPanel.setMessage("Loading issues…");
 		try {
@@ -57,7 +125,6 @@ export class IssueWheelController {
 			this.#showIssues(issues);
 		} catch (error) {
 			this.#resultPanel.setMessage(`Could not load issues: ${error.message}`);
-			this.#tokenForm.openSettings();
 		}
 	}
 
@@ -66,6 +133,7 @@ export class IssueWheelController {
 		this.#zoomResetButton.setEnabled(false);
 		this.#colorsToggle.setInteractive(false);
 		this.#sourcePicker.setInteractive(false);
+		this.#accountPanel.setInteractive(false);
 		this.#resultPanel.setMessage("The wheel is spinning…");
 		this.#tickSound.prepare();
 		const winnerIndex = await this.#wheel.spin();
@@ -79,6 +147,7 @@ export class IssueWheelController {
 		this.#zoomResetButton.setEnabled(this.#wheel.canResetZoom);
 		this.#colorsToggle.setInteractive(true);
 		this.#sourcePicker.setInteractive(true);
+		this.#accountPanel.setInteractive(true);
 	}
 
 	resetZoom() {

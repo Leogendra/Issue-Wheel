@@ -9,4 +9,8 @@ export class TokenStorage {
 	save(token) {
 		localStorage.setItem(STORAGE_KEY, token);
 	}
+
+	clear() {
+		localStorage.removeItem(STORAGE_KEY);
+	}
 }
