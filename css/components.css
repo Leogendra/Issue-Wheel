@@ -442,22 +442,6 @@
 	display: inline;
 }
 
-/* The zoom button floats on the wheel stage, above the canvas, and only exists while the wheel is zoomed. */
-.zoom-reset {
-	position: absolute;
-	top: 12px;
-	right: 12px;
-	z-index: 2;
-	margin-top: 0;
-	padding: 8px 14px;
-	background: var(--card);
-	font-size: .9rem;
-}
-
-.zoom-reset[hidden] {
-	display: none;
-}
-
 .icon-button[hidden] {
 	display: none;
 }
