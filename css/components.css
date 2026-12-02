@@ -419,9 +419,14 @@
 	stroke-linejoin: round;
 }
 
-/* A toggle looks lit while on and dim, with a slash through its icon, while off. */
+/* A toggle looks lit while on and dim, with a slash through its icon, while off. The settings button looks lit while its panel is open. */
 .icon-button[aria-pressed] {
 	background: var(--card);
+}
+
+.icon-button[aria-expanded="true"] {
+	background: #fff;
+	color: #111218;
 }
 
 .icon-button[aria-pressed="false"] {
