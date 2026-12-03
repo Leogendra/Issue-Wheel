@@ -42,8 +42,14 @@
 	margin: 12px 0;
 }
 
-/* The tilt slider sits above the GitHub account settings, set apart by a line. */
-.account > .source-picker:first-child {
+/* The wheel settings sit above the GitHub account, and the tilt slider above the source pickers, each set apart by a line. */
+.account-settings {
+	padding-bottom: 2px;
+	border-bottom: 1px solid var(--line);
+	margin-bottom: 14px;
+}
+
+.account-settings > .source-picker:first-child {
 	margin-top: 0;
 	padding-bottom: 14px;
 	border-bottom: 1px solid var(--line);
@@ -183,7 +189,7 @@
 }
 
 .onboarding-lead {
-	margin: 0 0 16px;
+	margin: 10px 0 16px;
 	color: var(--mut);
 	font-size: .95rem;
 }
