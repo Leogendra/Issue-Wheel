@@ -1,7 +1,7 @@
 # Issue Wheel
 
-A 3D "wheel of fortune" that fetches your open GitHub issues and lets you spin the wheel to pick the next one to work on. 
-It's a fully static site: HTML, CSS and JS with three.js.
+A 3D "wheel of fortune" that fetches your open GitHub issues and lets you spin the wheel to pick the next one to work on.  
+The page is available at [https://issue-wheel.gatienh.fr](https://issue-wheel.gatienh.fr/).
 
 ## Setup
 
