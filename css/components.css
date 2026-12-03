@@ -434,8 +434,8 @@
 }
 
 /*
- * A toggle looks lit while on and dim, with a slash through its icon, while off; the zoom button, whose two states are both
- * actions, always looks lit. The settings button looks lit while its panel is open.
+ * A toggle keeps the same look in both states and only gets a slash through its icon while off, so that the dim look stays
+ * reserved for a disabled button; the zoom button looks the same way. The settings button looks lit while its panel is open.
  */
 .icon-button[aria-pressed],
 .icon-button[data-zoomed] {
@@ -445,11 +445,6 @@
 .icon-button[aria-expanded="true"] {
 	background: #fff;
 	color: #111218;
-}
-
-.icon-button[aria-pressed="false"] {
-	background: transparent;
-	color: var(--mut);
 }
 
 .icon-slash {
