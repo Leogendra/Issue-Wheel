@@ -1,4 +1,5 @@
 import { Wheel } from "./wheel/Wheel.js";
+import { DEFAULT_WHEEL_TILT } from "./wheel/wheelConfig.js";
 import { GitHubClient } from "./github/GitHubClient.js";
 import { ISSUE_SOURCES, IssueSourceFactory } from "./github/sources/issueSources.js";
 import { TickSound } from "./audio/TickSound.js";
@@ -6,6 +7,7 @@ import { RepositoryColorPalette } from "./colors/RepositoryColorPalette.js";
 import { ColorPreferenceStorage } from "./storage/ColorPreferenceStorage.js";
 import { NumberPreferenceStorage } from "./storage/NumberPreferenceStorage.js";
 import { SoundPreferenceStorage } from "./storage/SoundPreferenceStorage.js";
+import { TiltPreferenceStorage } from "./storage/TiltPreferenceStorage.js";
 import { TokenStorage } from "./storage/TokenStorage.js";
 import { AccountPanel } from "./ui/AccountPanel.js";
 import { ColorsToggle } from "./ui/ColorsToggle.js";
@@ -14,9 +16,11 @@ import { IssueCaption } from "./ui/IssueCaption.js";
 import { ResultPanel } from "./ui/ResultPanel.js";
 import { SoundToggle } from "./ui/SoundToggle.js";
 import { SourcePicker } from "./ui/SourcePicker.js";
+import { TiltSlider } from "./ui/TiltSlider.js";
 import { ZoomToggleButton } from "./ui/ZoomToggleButton.js";
 import { IssueWheelController } from "./app/IssueWheelController.js";
 
+const wheel = new Wheel(document.querySelector("#wheel-canvas-holder"), document.querySelector("#wheel-frame"));
 const resultPanel = new ResultPanel();
 const accountPanel = new AccountPanel();
 const tokenStorage = new TokenStorage();
@@ -32,7 +36,7 @@ sourcePicker.setSources(ISSUE_SOURCES);
 const issueSourceFactory = new IssueSourceFactory();
 
 const controller = new IssueWheelController({
-	wheel: new Wheel(document.querySelector("#wheel-canvas-holder"), document.querySelector("#wheel-frame")),
+	wheel,
 	resultPanel,
 	issueCaption: new IssueCaption(),
 	zoomToggleButton: new ZoomToggleButton(),
@@ -67,6 +71,16 @@ controller.setNumbersEnabled(numbersEnabled);
 numbersToggle.onToggled((isEnabled) => {
 	controller.setNumbersEnabled(isEnabled);
 	numberPreferenceStorage.saveEnabled(isEnabled);
+});
+
+const tiltSlider = new TiltSlider();
+const tiltPreferenceStorage = new TiltPreferenceStorage();
+const tilt = tiltPreferenceStorage.loadTilt() ?? DEFAULT_WHEEL_TILT;
+tiltSlider.setTilt(tilt);
+wheel.setTilt(tilt);
+tiltSlider.onChanged((newTilt) => {
+	wheel.setTilt(newTilt);
+	tiltPreferenceStorage.saveTilt(newTilt);
 });
 
 accountPanel.onTokenSubmitted((token) => controller.connect(token));

@@ -69,6 +69,14 @@
 	cursor: pointer;
 }
 
+.source-picker input[type="range"] {
+	flex: 1;
+	min-width: 0;
+	margin: 0;
+	accent-color: var(--accent);
+	cursor: pointer;
+}
+
 .source-picker select:disabled {
 	opacity: .5;
 	cursor: default;

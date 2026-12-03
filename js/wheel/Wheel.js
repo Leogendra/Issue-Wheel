@@ -6,7 +6,7 @@ import { WinnerOutline } from "./WinnerOutline.js";
 import { CameraRig } from "./CameraRig.js";
 import { findSegmentAtPointer } from "./pointer.js";
 import { animateSpin, prefersReducedMotion } from "./spin.js";
-import { WHEEL_TILT } from "./wheelConfig.js";
+import { DEFAULT_WHEEL_TILT } from "./wheelConfig.js";
 
 const NO_SEGMENT = -1;
 const MAX_FRAME_SECONDS = 0.05;
@@ -92,6 +92,11 @@ export class Wheel {
 		}
 	}
 
+	/** Leans the top of the wheel away from the viewer by `tilt` radians; it takes effect on the next frame, even while spinning. */
+	setTilt(tilt) {
+		this.#tiltGroup.rotation.x = -tilt;
+	}
+
 	/** Registers a handler called with the index of the segment under the pointer each time it changes while spinning. */
 	onSegmentChanged(handler) {
 		this.#segmentChangedHandlers.push(handler);
@@ -124,7 +129,7 @@ export class Wheel {
 		fillLight.position.set(7, -4, 5);
 		this.#scene.add(keyLight, fillLight);
 
-		this.#tiltGroup.rotation.x = -WHEEL_TILT;
+		this.setTilt(DEFAULT_WHEEL_TILT);
 		this.#tiltGroup.add(this.#flapper.object3D);
 		this.#scene.add(this.#tiltGroup);
 	}
