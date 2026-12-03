@@ -4,8 +4,8 @@ const NEUTRAL_COLOR = "#7b8294";
 const TOKEN_PROMPT_LABELS = ["Your issues", "will appear", "on this wheel", "once connected"];
 const UNAUTHORIZED_STATUS = 401;
 
-function formatIssueLabel(issue) {
-	return issue.number === null ? issue.title : `#${issue.number} ${issue.title}`;
+function formatIssueLabel(issue, showNumber) {
+	return showNumber && issue.number !== null ? `#${issue.number} ${issue.title}` : issue.title;
 }
 
 /** Tells the user why GitHub did not accept the token: a refused token is theirs to fix, anything else is not. */
@@ -27,6 +27,7 @@ export class IssueWheelController {
 	#tickSound;
 	#colorPalette;
 	#colorsToggle;
+	#numbersToggle;
 	#sourcePicker;
 	#createIssueSource;
 	#fetchLogin;
@@ -34,12 +35,13 @@ export class IssueWheelController {
 	#messages = null;
 	#captionContents = [];
 	#colorsEnabled = true;
+	#numbersEnabled = true;
 
 	/**
 	 * `createIssueSource(token)` returns the IssueSource feeding the wheel, the one currently chosen in the source picker.
 	 * `fetchLogin(token)` resolves with the login of the token's owner, and rejects when GitHub does not accept the token.
 	 */
-	constructor({ wheel, resultPanel, issueCaption, zoomToggleButton, accountPanel, tokenStorage, tickSound, colorPalette, colorsToggle, sourcePicker, createIssueSource, fetchLogin }) {
+	constructor({ wheel, resultPanel, issueCaption, zoomToggleButton, accountPanel, tokenStorage, tickSound, colorPalette, colorsToggle, numbersToggle, sourcePicker, createIssueSource, fetchLogin }) {
 		this.#wheel = wheel;
 		this.#resultPanel = resultPanel;
 		this.#issueCaption = issueCaption;
@@ -49,6 +51,7 @@ export class IssueWheelController {
 		this.#tickSound = tickSound;
 		this.#colorPalette = colorPalette;
 		this.#colorsToggle = colorsToggle;
+		this.#numbersToggle = numbersToggle;
 		this.#sourcePicker = sourcePicker;
 		this.#createIssueSource = createIssueSource;
 		this.#fetchLogin = fetchLogin;
@@ -147,6 +150,7 @@ export class IssueWheelController {
 		this.#resultPanel.setSpinEnabled(false);
 		this.#zoomToggleButton.setInteractive(false);
 		this.#colorsToggle.setInteractive(false);
+		this.#numbersToggle.setInteractive(false);
 		this.#sourcePicker.setInteractive(false);
 		this.#accountPanel.setInteractive(false);
 		this.#resultPanel.setMessage("The wheel is spinning…");
@@ -162,6 +166,7 @@ export class IssueWheelController {
 		this.#zoomToggleButton.setInteractive(true);
 		this.#updateZoomToggleButton();
 		this.#colorsToggle.setInteractive(true);
+		this.#numbersToggle.setInteractive(true);
 		this.#sourcePicker.setInteractive(true);
 		this.#accountPanel.setInteractive(true);
 	}
@@ -182,6 +187,14 @@ export class IssueWheelController {
 		}
 	}
 
+	/** Turning the numbers off removes the "#12" in front of the wheel's labels, not from the caption; the wheel is rebuilt like for the colors. */
+	setNumbersEnabled(isEnabled) {
+		this.#numbersEnabled = isEnabled;
+		if (this.#issues.length > 0) {
+			this.#showIssues(this.#issues, this.#messages, { keepZoom: true });
+		}
+	}
+
 	/** The button is only shown while there are issues to zoom on, and offers the opposite of the current zoom. */
 	#updateZoomToggleButton() {
 		this.#zoomToggleButton.setAvailable(this.#issues.length > 0);
@@ -194,9 +207,13 @@ export class IssueWheelController {
 		this.#captionContents = issues.map((issue) => ({
 			color: this.#colorsEnabled ? this.#colorPalette.colorFor(issue.repositoryName) : null,
 			repositoryName: issue.repositoryName,
-			label: formatIssueLabel(issue),
+			issueNumber: issue.number,
+			title: issue.title,
 		}));
-		this.#wheel.setItems(this.#captionContents.map(({ label, color }) => ({ label, color: color ?? NEUTRAL_COLOR })), { keepZoom });
+		this.#wheel.setItems(issues.map((issue, index) => ({
+			label: formatIssueLabel(issue, this.#numbersEnabled),
+			color: this.#captionContents[index].color ?? NEUTRAL_COLOR,
+		})), { keepZoom });
 		this.#issueCaption.clear();
 		this.#updateZoomToggleButton();
 		this.#resultPanel.setSpinEnabled(issues.length > 0);

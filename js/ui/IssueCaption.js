@@ -1,6 +1,6 @@
-/** @typedef {{ color: string | null, repositoryName: string, label: string }} CaptionContent */
+/** @typedef {{ color: string | null, repositoryName: string, issueNumber: number | null, title: string }} CaptionContent */
 
-/** The block under the wheel naming the issue under the pointer (colored dot, repository, full title), then the winner. */
+/** The block under the wheel naming the issue under the pointer (colored dot, repository and issue number, full title), then the winner. */
 export class IssueCaption {
 	#element = document.querySelector("#caption");
 	#swatchElement = document.querySelector("#caption-swatch");
@@ -31,7 +31,7 @@ export class IssueCaption {
 	#render(content) {
 		this.#swatchElement.hidden = content.color === null;
 		this.#swatchElement.style.backgroundColor = content.color ?? "";
-		this.#repositoryElement.textContent = content.repositoryName;
-		this.#titleElement.textContent = content.label;
+		this.#repositoryElement.textContent = content.issueNumber === null ? content.repositoryName : `${content.repositoryName} #${content.issueNumber}`;
+		this.#titleElement.textContent = content.title;
 	}
 }
