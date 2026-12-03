@@ -5,7 +5,7 @@ import { Flapper } from "./Flapper.js";
 import { WinnerOutline } from "./WinnerOutline.js";
 import { CameraRig } from "./CameraRig.js";
 import { findSegmentAtPointer } from "./pointer.js";
-import { animateSpin, prefersReducedMotion } from "./spin.js";
+import { animateSpin, animateWhirl, prefersReducedMotion } from "./spin.js";
 import { DEFAULT_WHEEL_TILT } from "./wheelConfig.js";
 
 const NO_SEGMENT = -1;
@@ -15,6 +15,8 @@ const ZOOM_START_PROGRESS = 0.2;
 const ZOOM_END_PROGRESS = 0.4;
 // The ease-out leaves the wheel visually stopped well before the end of the spin: the outline appears from this progress on.
 const OUTLINE_START_PROGRESS = 0.8;
+// The whirl is fastest halfway, which is when its new items replace the old ones.
+const WHIRL_SWAP_PROGRESS = 0.05;
 
 /** @typedef {{ label: string, color: string }} WheelItem The text of a segment and the CSS color of its band. */
 
@@ -126,6 +128,32 @@ export class Wheel {
 		this.#restCloseUpTarget = 1;
 		this.#isSpinning = false;
 		return this.#winnerIndex;
+	}
+
+	/**
+	 * Whirls the wheel through a few whole turns and swaps in `items` halfway, when the labels are blurred; it stops where it
+	 * started, with no winner and the zoom kept. The items must be as many as the displayed ones, e.g. the same in another order.
+	 */
+	async whirl(items) {
+		if (this.#isSpinning) {
+			return;
+		}
+		this.#winnerIndex = NO_SEGMENT;
+		this.#winnerOutline.hide();
+		if (prefersReducedMotion) {
+			this.restyleItems(items);
+			return;
+		}
+		this.#isSpinning = true;
+		let isSwapped = false;
+		this.#angle = await animateWhirl(this.#angle, (angle, progress) => {
+			this.#angle = angle;
+			if (!isSwapped && progress >= WHIRL_SWAP_PROGRESS) {
+				isSwapped = true;
+				this.restyleItems(items);
+			}
+		});
+		this.#isSpinning = false;
 	}
 
 	#setUpScene() {

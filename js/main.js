@@ -15,6 +15,7 @@ import { NumbersToggle } from "./ui/NumbersToggle.js";
 import { IssueCaption } from "./ui/IssueCaption.js";
 import { ResultPanel } from "./ui/ResultPanel.js";
 import { SoundToggle } from "./ui/SoundToggle.js";
+import { ShuffleButton } from "./ui/ShuffleButton.js";
 import { SourcePicker } from "./ui/SourcePicker.js";
 import { TiltSlider } from "./ui/TiltSlider.js";
 import { ZoomToggleButton } from "./ui/ZoomToggleButton.js";
@@ -47,6 +48,7 @@ const controller = new IssueWheelController({
 	colorsToggle,
 	numbersToggle,
 	sourcePicker,
+	shuffleButton: new ShuffleButton(),
 	createIssueSource: (token) => issueSourceFactory.create(sourcePicker.selectedId, token, () => sourcePicker.selectedChoiceId),
 	fetchLogin: async (token) => (await new GitHubClient(token).getJson("/user")).login,
 });

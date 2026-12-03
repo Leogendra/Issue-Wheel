@@ -166,13 +166,7 @@ export class IssueWheelController {
 	}
 
 	async spin() {
-		this.#resultPanel.setSpinEnabled(false);
-		this.#zoomToggleButton.setInteractive(false);
-		this.#colorsToggle.setInteractive(false);
-		this.#numbersToggle.setInteractive(false);
-		this.#sourcePicker.setInteractive(false);
-		this.#shuffleButton.setInteractive(false);
-		this.#accountPanel.setInteractive(false);
+		this.#lockControls();
 		this.#resultPanel.setMessage("The wheel is spinning…");
 		this.#tickSound.prepare();
 		this.#winnerIndex = await this.#wheel.spin();
@@ -182,6 +176,36 @@ export class IssueWheelController {
 			this.#resultPanel.setMessage(this.#messages.winner);
 			this.#issueCaption.showWinner(this.#captionContents[this.#winnerIndex]);
 		}
+		this.#unlockControls();
+	}
+
+	/** Whirls the wheel while the same issues are put in a random order; the winner is forgotten, since its segment has moved. */
+	async shuffle() {
+		if (this.#issues.length < 2 || this.#wheel.isSpinning) {
+			return;
+		}
+		this.#lockControls();
+		this.#issues = shuffled(this.#issues);
+		this.#winnerIndex = null;
+		this.#captionContents = this.#buildCaptionContents();
+		this.#issueCaption.showPrompt(this.#messages.prompt);
+		this.#resultPanel.setMessage(this.#messages.count(this.#issues.length));
+		await this.#wheel.whirl(this.#buildWheelItems());
+		this.#unlockControls();
+	}
+
+	/** Locks everything that would rebuild or move the wheel while it turns. */
+	#lockControls() {
+		this.#resultPanel.setSpinEnabled(false);
+		this.#zoomToggleButton.setInteractive(false);
+		this.#colorsToggle.setInteractive(false);
+		this.#numbersToggle.setInteractive(false);
+		this.#sourcePicker.setInteractive(false);
+		this.#shuffleButton.setInteractive(false);
+		this.#accountPanel.setInteractive(false);
+	}
+
+	#unlockControls() {
 		this.#resultPanel.setSpinEnabled(true);
 		this.#zoomToggleButton.setInteractive(true);
 		this.#updateZoomToggleButton();
@@ -190,13 +214,6 @@ export class IssueWheelController {
 		this.#sourcePicker.setInteractive(true);
 		this.#updateShuffleButton();
 		this.#accountPanel.setInteractive(true);
-	}
-
-	/** Puts the same issues back on the wheel in a random order; the winner is forgotten, since its segment has moved. */
-	shuffle() {
-		if (this.#issues.length > 1) {
-			this.#showIssues(shuffled(this.#issues), this.#messages);
-		}
 	}
 
 	setZoomed(isZoomed) {

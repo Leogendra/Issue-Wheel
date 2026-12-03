@@ -4,6 +4,8 @@ const SPIN_DURATION_MS = 5500;
 const REDUCED_MOTION_DURATION_MS = 1500;
 const MIN_EXTRA_TURNS = 5;
 const RANDOM_EXTRA_TURNS = 3;
+const WHIRL_DURATION_MS = 500;
+const WHIRL_TURNS = 1;
 
 export const prefersReducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -12,16 +14,30 @@ function easeOutQuartic(progress) {
 	return 1 - Math.pow(1 - progress, 5);
 }
 
+/** Slow at both ends and fastest halfway, where the labels are too blurred to be read. */
+function easeInOutCubic(progress) {
+	return progress < 0.5 ? 4 * progress ** 3 : 1 - (2 - 2 * progress) ** 3 / 2;
+}
+
 /** Animates the wheel angle from startAngle by a random amount, calling onAngle(angle, progress) on every frame, progress going from 0 to 1. Resolves with the final angle. */
 export function animateSpin(startAngle, onAngle) {
 	const totalRotation = TAU * (MIN_EXTRA_TURNS + Math.random() * RANDOM_EXTRA_TURNS) + Math.random() * TAU;
 	const duration = prefersReducedMotion ? REDUCED_MOTION_DURATION_MS : SPIN_DURATION_MS;
+	return animateRotation(startAngle, totalRotation, duration, easeOutQuartic, onAngle);
+}
+
+/** Animates a short burst of whole turns from startAngle, so that the wheel stops where it started; same callback and result as animateSpin. */
+export function animateWhirl(startAngle, onAngle) {
+	return animateRotation(startAngle, TAU * WHIRL_TURNS, WHIRL_DURATION_MS, easeInOutCubic, onAngle);
+}
+
+function animateRotation(startAngle, totalRotation, duration, ease, onAngle) {
 	const startTime = performance.now();
 
 	return new Promise((resolve) => {
 		function step(now) {
 			const progress = Math.min((now - startTime) / duration, 1);
-			const angle = startAngle + totalRotation * easeOutQuartic(progress);
+			const angle = startAngle + totalRotation * ease(progress);
 			onAngle(angle, progress);
 			if (progress < 1) {
 				requestAnimationFrame(step);

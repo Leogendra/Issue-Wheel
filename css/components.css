@@ -93,14 +93,30 @@
 	cursor: default;
 }
 
+/* A settings button spans the row like the lists, its icon drawn in the same strokes as the dock's. */
 .source-picker .secondary-button {
+	display: inline-flex;
 	flex: 1;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
 	min-width: 0;
 	margin-top: 0;
 	padding: 8px 10px;
 	border-radius: 12px;
 	background: var(--card);
 	font-size: .95rem;
+}
+
+.source-picker .secondary-button svg {
+	flex: none;
+	width: 18px;
+	height: 18px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
 }
 
 .meta {
