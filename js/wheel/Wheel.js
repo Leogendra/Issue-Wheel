@@ -5,8 +5,8 @@ import { Flapper } from "./Flapper.js";
 import { WinnerOutline } from "./WinnerOutline.js";
 import { CameraRig } from "./CameraRig.js";
 import { findSegmentAtPointer } from "./pointer.js";
-import { animateSpin, prefersReducedMotion } from "./spin.js";
-import { WHEEL_TILT } from "./wheelConfig.js";
+import { animateSpin, animateWhirl, prefersReducedMotion } from "./spin.js";
+import { DEFAULT_WHEEL_TILT } from "./wheelConfig.js";
 
 const NO_SEGMENT = -1;
 const MAX_FRAME_SECONDS = 0.05;
@@ -15,6 +15,8 @@ const ZOOM_START_PROGRESS = 0.2;
 const ZOOM_END_PROGRESS = 0.4;
 // The ease-out leaves the wheel visually stopped well before the end of the spin: the outline appears from this progress on.
 const OUTLINE_START_PROGRESS = 0.8;
+// The whirl is fastest halfway, which is when its new items replace the old ones.
+const WHIRL_SWAP_PROGRESS = 0.05;
 
 /** @typedef {{ label: string, color: string }} WheelItem The text of a segment and the CSS color of its band. */
 
@@ -64,24 +66,44 @@ export class Wheel {
 		return this.#isSpinning;
 	}
 
-	/** True when the camera is, or is heading, to the close-up on the winner, so that resetZoom() has something to do. */
-	get canResetZoom() {
-		return !this.#isSpinning && this.#restCloseUpTarget === 1;
+	/** True when the camera is, or is heading, to the close-up around the flapper. */
+	get isZoomed() {
+		return this.#restCloseUpTarget === 1;
 	}
 
-	/** Replaces the displayed items and rebuilds the wheel. */
+	/** Replaces the displayed items and rebuilds the wheel, in overview and with no winner. */
 	setItems(items) {
 		this.#items = [...items];
 		this.#winnerIndex = NO_SEGMENT;
-		this.#restCloseUpTarget = 0;
 		this.#winnerOutline.hide();
 		this.#cameraRig.setSegmentCount(this.#items.length);
+		this.#restCloseUpTarget = 0;
+		this.#cameraRig.setCloseUpAmount(0);
 		this.#buildWheel();
 	}
 
-	/** Brings the camera back to the overview of the whole wheel; the winner stays highlighted. */
-	resetZoom() {
-		this.#restCloseUpTarget = 0;
+	/**
+	 * Redraws the same items with new labels or colors, e.g. when the colors are turned off: the zoom and the winner are kept.
+	 * The items must be as many, and in the same order, as the displayed ones.
+	 */
+	restyleItems(items) {
+		this.#items = [...items];
+		this.#buildWheel();
+		if (this.#winnerIndex !== NO_SEGMENT) {
+			this.#winnerOutline.show(this.#winnerIndex, this.#items.length);
+		}
+	}
+
+	/** Moves the camera to the close-up around the flapper, or back to the overview of the whole wheel; ignored while spinning. */
+	setZoomed(isZoomed) {
+		if (!this.#isSpinning) {
+			this.#restCloseUpTarget = isZoomed ? 1 : 0;
+		}
+	}
+
+	/** Leans the top of the wheel away from the viewer by `tilt` radians; it takes effect on the next frame, even while spinning. */
+	setTilt(tilt) {
+		this.#tiltGroup.rotation.x = -tilt;
 	}
 
 	/** Registers a handler called with the index of the segment under the pointer each time it changes while spinning. */
@@ -108,6 +130,32 @@ export class Wheel {
 		return this.#winnerIndex;
 	}
 
+	/**
+	 * Whirls the wheel through a few whole turns and swaps in `items` halfway, when the labels are blurred; it stops where it
+	 * started, with no winner and the zoom kept. The items must be as many as the displayed ones, e.g. the same in another order.
+	 */
+	async whirl(items) {
+		if (this.#isSpinning) {
+			return;
+		}
+		this.#winnerIndex = NO_SEGMENT;
+		this.#winnerOutline.hide();
+		if (prefersReducedMotion) {
+			this.restyleItems(items);
+			return;
+		}
+		this.#isSpinning = true;
+		let isSwapped = false;
+		this.#angle = await animateWhirl(this.#angle, (angle, progress) => {
+			this.#angle = angle;
+			if (!isSwapped && progress >= WHIRL_SWAP_PROGRESS) {
+				isSwapped = true;
+				this.restyleItems(items);
+			}
+		});
+		this.#isSpinning = false;
+	}
+
 	#setUpScene() {
 		this.#scene.add(new THREE.HemisphereLight(0xffffff, 0x8d96b3, 0.85));
 		const keyLight = new THREE.DirectionalLight(0xffffff, 0.9);
@@ -116,7 +164,7 @@ export class Wheel {
 		fillLight.position.set(7, -4, 5);
 		this.#scene.add(keyLight, fillLight);
 
-		this.#tiltGroup.rotation.x = -WHEEL_TILT;
+		this.setTilt(DEFAULT_WHEEL_TILT);
 		this.#tiltGroup.add(this.#flapper.object3D);
 		this.#scene.add(this.#tiltGroup);
 	}

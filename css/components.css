@@ -42,6 +42,17 @@
 	margin: 12px 0;
 }
 
+/* The wheel settings sit above the GitHub account in groups (tilt, source, order), each set apart by a line. */
+.settings-group {
+	padding-bottom: 2px;
+	border-bottom: 1px solid var(--line);
+	margin-bottom: 14px;
+}
+
+.settings-group:first-child > .source-picker:first-child {
+	margin-top: 0;
+}
+
 .source-picker[hidden] {
 	display: none;
 }
@@ -69,9 +80,43 @@
 	cursor: pointer;
 }
 
+.source-picker input[type="range"] {
+	flex: 1;
+	min-width: 0;
+	margin: 0;
+	accent-color: var(--accent);
+	cursor: pointer;
+}
+
 .source-picker select:disabled {
 	opacity: .5;
 	cursor: default;
+}
+
+/* A settings button spans the row like the lists, its icon drawn in the same strokes as the dock's. */
+.source-picker .secondary-button {
+	display: inline-flex;
+	flex: 1;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	min-width: 0;
+	margin-top: 0;
+	padding: 8px 10px;
+	border-radius: 12px;
+	background: var(--card);
+	font-size: .95rem;
+}
+
+.source-picker .secondary-button svg {
+	flex: none;
+	width: 18px;
+	height: 18px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
 }
 
 .meta {
@@ -101,7 +146,7 @@
 	flex: none;
 	width: 14px;
 	height: 14px;
-	margin-top: .35em;
+	margin-top: calc((.95rem * 1.4 - 15px) / 2);
 	border-radius: 50%;
 }
 
@@ -117,6 +162,7 @@
 	color: var(--mut);
 	font-size: .95rem;
 	font-weight: 600;
+	line-height: 1.4;
 }
 
 .caption-title {
@@ -129,6 +175,13 @@
 	font-weight: 700;
 	line-height: 1.3;
 	letter-spacing: -.01em;
+}
+
+/* Before the first spin, the block only holds a hint, in a quieter voice than an issue title. */
+.caption.is-prompt .caption-title {
+	color: var(--mut);
+	font-size: 1rem;
+	font-weight: 600;
 }
 
 .caption.is-winner .caption-title {
@@ -152,6 +205,7 @@
 
 .spin-button:disabled {
 	opacity: .5;
+	cursor: default;
 }
 
 /* The first-visit guide: replaces the pick block while there is no valid token. */
@@ -165,7 +219,7 @@
 }
 
 .onboarding-lead {
-	margin: 0 0 16px;
+	margin: 10px 0 16px;
 	color: var(--mut);
 	font-size: .95rem;
 }
@@ -266,7 +320,7 @@
 	text-decoration: none;
 }
 
-.spin-button.is-link svg {
+.is-link svg {
 	width: 16px;
 	height: 16px;
 	fill: none;
@@ -365,20 +419,54 @@
 	stroke-linejoin: round;
 }
 
-/* The gear view: who is connected, and how to change it. */
-.account-actions {
+/* The gear view: who is connected, and how to change it, with the account actions on the title's row. */
+.account-header {
 	display: flex;
 	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
 	gap: 8px;
+	margin-bottom: 2px;
+}
+
+.account-header h2 {
+	margin: 0;
+}
+
+.account-actions {
+	display: flex;
+	gap: 6px;
 }
 
 .account-actions .secondary-button {
 	margin-top: 0;
+	padding: 6px 10px;
+	border-radius: 10px;
+	font-size: .85rem;
 	text-decoration: none;
 }
 
-.danger-button {
+.account-actions .is-link svg {
+	width: 14px;
+	height: 14px;
+}
+
+/* A link styled as a button carries an outward arrow, so that it reads as leaving the page. */
+.secondary-button.is-link {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.secondary-button.danger-button {
+	border-color: var(--bad);
 	color: var(--bad);
+}
+
+/* After a first click, the disconnect button fills up red and waits for a second one. */
+.secondary-button.danger-button.is-armed {
+	background: var(--bad);
+	color: #fff;
 }
 
 .secondary-button {
@@ -424,8 +512,12 @@
 	stroke-linejoin: round;
 }
 
-/* A toggle looks lit while on and dim, with a slash through its icon, while off. The settings button looks lit while its panel is open. */
-.icon-button[aria-pressed] {
+/*
+ * A toggle keeps the same look in both states and only gets a slash through its icon while off, so that the dim look stays
+ * reserved for a disabled button; the zoom button looks the same way. The settings button looks lit while its panel is open.
+ */
+.icon-button[aria-pressed],
+.icon-button[data-zoomed] {
 	background: var(--card);
 }
 
@@ -434,17 +526,17 @@
 	color: #111218;
 }
 
-.icon-button[aria-pressed="false"] {
-	background: transparent;
-	color: var(--mut);
-}
-
 .icon-slash {
 	display: none;
 }
 
 .icon-button[aria-pressed="false"] .icon-slash {
 	display: inline;
+}
+
+/* The zoom button shows a plus while it would zoom in, and a minus while it would zoom out. */
+.icon-button[data-zoomed="true"] .icon-zoom-in-bar {
+	display: none;
 }
 
 .icon-button[hidden] {
