@@ -1,5 +1,8 @@
 const CONNECT_LABEL = "Connect and load my issues";
 const CHECKING_LABEL = "Checking with GitHub…";
+const DISCONNECT_LABEL = "Disconnect";
+const CONFIRM_DISCONNECT_LABEL = "Confirm?";
+const CONFIRM_DISCONNECT_DELAY_MS = 3000;
 
 /**
  * Everything about the GitHub account in the card. It shows one of three views at a time:
@@ -23,9 +26,12 @@ export class AccountPanel {
 	#createStepElement = document.querySelector("#step-create");
 	#pasteStepElement = document.querySelector("#step-paste");
 	#isConnected = false;
+	#isChecking = false;
+	#disarmTimer = null;
 
 	constructor() {
 		this.#settingsButton.addEventListener("click", () => this.#toggleAccountView());
+		this.#disconnectButton.addEventListener("blur", () => this.#disarmDisconnect());
 		this.#revealButton.addEventListener("click", () => this.#toggleTokenVisibility());
 		this.#inputElement.addEventListener("input", () => {
 			this.#clearError();
@@ -62,8 +68,9 @@ export class AccountPanel {
 
 	/** Disables the form while GitHub is asked whether the token is valid. */
 	setChecking(isChecking) {
-		this.#connectButton.disabled = isChecking;
+		this.#isChecking = isChecking;
 		this.#connectButton.textContent = isChecking ? CHECKING_LABEL : CONNECT_LABEL;
+		this.#updateSteps();
 	}
 
 	/** Shows what went wrong under the field, and what the user can do about it. */
@@ -92,14 +99,37 @@ export class AccountPanel {
 		});
 	}
 
+	/** Calls handler on a second click of the disconnect button, so that a single misclick does not drop the token. */
 	onDisconnectRequested(handler) {
-		this.#disconnectButton.addEventListener("click", handler);
+		this.#disconnectButton.addEventListener("click", () => {
+			if (this.#disarmTimer === null) {
+				this.#armDisconnect();
+			} else {
+				this.#disarmDisconnect();
+				handler();
+			}
+		});
 	}
 
 	#show(visibleElement) {
+		this.#disarmDisconnect();
 		for (const element of [this.#onboardingElement, this.#connectedElement, this.#accountElement]) {
 			element.hidden = element !== visibleElement;
 		}
+	}
+
+	/** Asks for a second click, and gives up if it does not come within a few seconds. */
+	#armDisconnect() {
+		this.#disconnectButton.classList.add("is-armed");
+		this.#disconnectButton.textContent = CONFIRM_DISCONNECT_LABEL;
+		this.#disarmTimer = setTimeout(() => this.#disarmDisconnect(), CONFIRM_DISCONNECT_DELAY_MS);
+	}
+
+	#disarmDisconnect() {
+		clearTimeout(this.#disarmTimer);
+		this.#disarmTimer = null;
+		this.#disconnectButton.classList.remove("is-armed");
+		this.#disconnectButton.textContent = DISCONNECT_LABEL;
 	}
 
 	#toggleAccountView() {
@@ -123,9 +153,10 @@ export class AccountPanel {
 		this.#inputElement.removeAttribute("aria-invalid");
 	}
 
-	/** Step 1 is done as soon as the user has something to paste in step 2. */
+	/** Step 1 is done as soon as the user has something to paste in step 2, which cannot be submitted before that. */
 	#updateSteps() {
 		const hasToken = this.#inputElement.value.trim() !== "";
+		this.#connectButton.disabled = this.#isChecking || !hasToken;
 		this.#createStepElement.classList.toggle("is-done", hasToken);
 		this.#createStepElement.classList.toggle("is-active", !hasToken);
 		this.#pasteStepElement.classList.toggle("is-active", hasToken);

@@ -169,6 +169,7 @@
 
 .spin-button:disabled {
 	opacity: .5;
+	cursor: default;
 }
 
 /* The first-visit guide: replaces the pick block while there is no valid token. */
@@ -424,6 +425,12 @@
 .secondary-button.danger-button {
 	border-color: var(--bad);
 	color: var(--bad);
+}
+
+/* After a first click, the disconnect button fills up red and waits for a second one. */
+.secondary-button.danger-button.is-armed {
+	background: var(--bad);
+	color: #fff;
 }
 
 .secondary-button {
