@@ -12,7 +12,7 @@ import { IssueCaption } from "./ui/IssueCaption.js";
 import { ResultPanel } from "./ui/ResultPanel.js";
 import { SoundToggle } from "./ui/SoundToggle.js";
 import { SourcePicker } from "./ui/SourcePicker.js";
-import { ZoomResetButton } from "./ui/ZoomResetButton.js";
+import { ZoomToggleButton } from "./ui/ZoomToggleButton.js";
 import { IssueWheelController } from "./app/IssueWheelController.js";
 
 const resultPanel = new ResultPanel();
@@ -31,7 +31,7 @@ const controller = new IssueWheelController({
 	wheel: new Wheel(document.querySelector("#wheel-canvas-holder"), document.querySelector("#wheel-frame")),
 	resultPanel,
 	issueCaption: new IssueCaption(),
-	zoomResetButton: new ZoomResetButton(),
+	zoomToggleButton: new ZoomToggleButton(),
 	accountPanel,
 	tokenStorage,
 	tickSound,

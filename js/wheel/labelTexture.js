@@ -42,13 +42,14 @@ export function createLabelTexture(text, planeWidth, planeHeight) {
 	canvas.width = Math.round(planeWidth * pixelsPerUnit);
 	canvas.height = Math.max(MIN_TEXTURE_HEIGHT, Math.round(planeHeight * pixelsPerUnit));
 	const context = canvas.getContext("2d");
-	context.fillStyle = "#f1f2f6";
+	context.fillStyle = "#ffffff";
 	context.textAlign = "right";
 	context.textBaseline = "middle";
 
-	const maxWidth = canvas.width * 0.98;
+	const maxWidth = canvas.width * 0.95;
+    const truncatedText = truncateToWidth(context, text, maxWidth);
 	shrinkFontToFit(context, text, maxWidth, Math.min(canvas.height * FONT_HEIGHT_RATIO, canvas.width * MAX_FONT_WIDTH_RATIO));
-	context.fillText(truncateToWidth(context, text, maxWidth), canvas.width * 0.99, canvas.height / 2);
+	context.fillText(truncatedText, canvas.width, canvas.height / 2);
 
 	const texture = new THREE.CanvasTexture(canvas);
 	texture.anisotropy = 4;

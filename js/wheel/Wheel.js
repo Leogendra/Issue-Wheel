@@ -64,24 +64,32 @@ export class Wheel {
 		return this.#isSpinning;
 	}
 
-	/** True when the camera is, or is heading, to the close-up on the winner, so that resetZoom() has something to do. */
-	get canResetZoom() {
-		return !this.#isSpinning && this.#restCloseUpTarget === 1;
+	/** True when the camera is, or is heading, to the close-up around the flapper. */
+	get isZoomed() {
+		return this.#restCloseUpTarget === 1;
 	}
 
-	/** Replaces the displayed items and rebuilds the wheel. */
-	setItems(items) {
+	/**
+	 * Replaces the displayed items and rebuilds the wheel, in overview unless keepZoom is set, e.g. when only the colors
+	 * of the same items change.
+	 */
+	setItems(items, { keepZoom = false } = {}) {
 		this.#items = [...items];
 		this.#winnerIndex = NO_SEGMENT;
-		this.#restCloseUpTarget = 0;
 		this.#winnerOutline.hide();
 		this.#cameraRig.setSegmentCount(this.#items.length);
+		if (!keepZoom) {
+			this.#restCloseUpTarget = 0;
+			this.#cameraRig.setCloseUpAmount(0);
+		}
 		this.#buildWheel();
 	}
 
-	/** Brings the camera back to the overview of the whole wheel; the winner stays highlighted. */
-	resetZoom() {
-		this.#restCloseUpTarget = 0;
+	/** Moves the camera to the close-up around the flapper, or back to the overview of the whole wheel; ignored while spinning. */
+	setZoomed(isZoomed) {
+		if (!this.#isSpinning) {
+			this.#restCloseUpTarget = isZoomed ? 1 : 0;
+		}
 	}
 
 	/** Registers a handler called with the index of the segment under the pointer each time it changes while spinning. */

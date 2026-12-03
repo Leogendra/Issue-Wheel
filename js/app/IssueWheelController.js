@@ -21,7 +21,7 @@ export class IssueWheelController {
 	#wheel;
 	#resultPanel;
 	#issueCaption;
-	#zoomResetButton;
+	#zoomToggleButton;
 	#accountPanel;
 	#tokenStorage;
 	#tickSound;
@@ -39,11 +39,11 @@ export class IssueWheelController {
 	 * `createIssueSource(token)` returns the IssueSource feeding the wheel, the one currently chosen in the source picker.
 	 * `fetchLogin(token)` resolves with the login of the token's owner, and rejects when GitHub does not accept the token.
 	 */
-	constructor({ wheel, resultPanel, issueCaption, zoomResetButton, accountPanel, tokenStorage, tickSound, colorPalette, colorsToggle, sourcePicker, createIssueSource, fetchLogin }) {
+	constructor({ wheel, resultPanel, issueCaption, zoomToggleButton, accountPanel, tokenStorage, tickSound, colorPalette, colorsToggle, sourcePicker, createIssueSource, fetchLogin }) {
 		this.#wheel = wheel;
 		this.#resultPanel = resultPanel;
 		this.#issueCaption = issueCaption;
-		this.#zoomResetButton = zoomResetButton;
+		this.#zoomToggleButton = zoomToggleButton;
 		this.#accountPanel = accountPanel;
 		this.#tokenStorage = tokenStorage;
 		this.#tickSound = tickSound;
@@ -53,8 +53,8 @@ export class IssueWheelController {
 		this.#createIssueSource = createIssueSource;
 		this.#fetchLogin = fetchLogin;
 		wheel.onSegmentChanged((index) => this.#handleSegmentChanged(index));
-		zoomResetButton.setEnabled(false);
-		zoomResetButton.onResetRequested(() => this.resetZoom());
+		zoomToggleButton.onToggled((isZoomed) => this.setZoomed(isZoomed));
+		this.#updateZoomToggleButton();
 	}
 
 	/** Connects with the saved token, or opens the onboarding guide when there is none. */
@@ -119,7 +119,7 @@ export class IssueWheelController {
 		this.#captionContents = [];
 		this.#wheel.setItems(TOKEN_PROMPT_LABELS.map((label) => ({ label, color: NEUTRAL_COLOR })));
 		this.#issueCaption.clear();
-		this.#zoomResetButton.setEnabled(false);
+		this.#updateZoomToggleButton();
 		this.#resultPanel.setSpinEnabled(false);
 		this.#sourcePicker.setInteractive(false);
 		this.#accountPanel.showOnboarding();
@@ -145,7 +145,7 @@ export class IssueWheelController {
 
 	async spin() {
 		this.#resultPanel.setSpinEnabled(false);
-		this.#zoomResetButton.setEnabled(false);
+		this.#zoomToggleButton.setInteractive(false);
 		this.#colorsToggle.setInteractive(false);
 		this.#sourcePicker.setInteractive(false);
 		this.#accountPanel.setInteractive(false);
@@ -159,26 +159,36 @@ export class IssueWheelController {
 			this.#issueCaption.showWinner(this.#captionContents[winnerIndex]);
 		}
 		this.#resultPanel.setSpinEnabled(true);
-		this.#zoomResetButton.setEnabled(this.#wheel.canResetZoom);
+		this.#zoomToggleButton.setInteractive(true);
+		this.#updateZoomToggleButton();
 		this.#colorsToggle.setInteractive(true);
 		this.#sourcePicker.setInteractive(true);
 		this.#accountPanel.setInteractive(true);
 	}
 
-	resetZoom() {
-		this.#wheel.resetZoom();
-		this.#zoomResetButton.setEnabled(this.#wheel.canResetZoom);
+	setZoomed(isZoomed) {
+		this.#wheel.setZoomed(isZoomed);
+		this.#updateZoomToggleButton();
 	}
 
-	/** Turning the colors off paints every segment in one neutral color and hides the caption's dot; the wheel is rebuilt, so the winner is forgotten. */
+	/**
+	 * Turning the colors off paints every segment in one neutral color and hides the caption's dot; the wheel is rebuilt, so the
+	 * winner is forgotten, but the zoom is kept.
+	 */
 	setColorsEnabled(isEnabled) {
 		this.#colorsEnabled = isEnabled;
 		if (this.#issues.length > 0) {
-			this.#showIssues(this.#issues, this.#messages);
+			this.#showIssues(this.#issues, this.#messages, { keepZoom: true });
 		}
 	}
 
-	#showIssues(issues, messages) {
+	/** The button is only shown while there are issues to zoom on, and offers the opposite of the current zoom. */
+	#updateZoomToggleButton() {
+		this.#zoomToggleButton.setAvailable(this.#issues.length > 0);
+		this.#zoomToggleButton.setZoomed(this.#wheel.isZoomed);
+	}
+
+	#showIssues(issues, messages, { keepZoom = false } = {}) {
 		this.#issues = issues;
 		this.#messages = messages;
 		this.#captionContents = issues.map((issue) => ({
@@ -186,9 +196,9 @@ export class IssueWheelController {
 			repositoryName: issue.repositoryName,
 			label: formatIssueLabel(issue),
 		}));
-		this.#wheel.setItems(this.#captionContents.map(({ label, color }) => ({ label, color: color ?? NEUTRAL_COLOR })));
+		this.#wheel.setItems(this.#captionContents.map(({ label, color }) => ({ label, color: color ?? NEUTRAL_COLOR })), { keepZoom });
 		this.#issueCaption.clear();
-		this.#zoomResetButton.setEnabled(this.#wheel.canResetZoom);
+		this.#updateZoomToggleButton();
 		this.#resultPanel.setSpinEnabled(issues.length > 0);
 		this.#resultPanel.setMessage(issues.length > 0 ? messages.count(issues.length) : messages.none);
 	}

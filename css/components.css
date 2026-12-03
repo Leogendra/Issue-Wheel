@@ -424,8 +424,12 @@
 	stroke-linejoin: round;
 }
 
-/* A toggle looks lit while on and dim, with a slash through its icon, while off. The settings button looks lit while its panel is open. */
-.icon-button[aria-pressed] {
+/*
+ * A toggle looks lit while on and dim, with a slash through its icon, while off; the zoom button, whose two states are both
+ * actions, always looks lit. The settings button looks lit while its panel is open.
+ */
+.icon-button[aria-pressed],
+.icon-button[data-zoomed] {
 	background: var(--card);
 }
 
@@ -445,6 +449,11 @@
 
 .icon-button[aria-pressed="false"] .icon-slash {
 	display: inline;
+}
+
+/* The zoom button shows a plus while it would zoom in, and a minus while it would zoom out. */
+.icon-button[data-zoomed="true"] .icon-zoom-in-bar {
+	display: none;
 }
 
 .icon-button[hidden] {

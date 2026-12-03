@@ -32,10 +32,9 @@ export class CameraRig {
 		return this.#closeUpAmount;
 	}
 
-	/** Called when the wheel is rebuilt: the new wheel starts in overview. */
+	/** Called when the wheel is rebuilt, since the strength of the close-up depends on the number of segments. */
 	setSegmentCount(segmentCount) {
 		this.#segmentCount = segmentCount;
-		this.#closeUpAmount = 0;
 	}
 
 	/** Puts the camera at an exact point between the overview (0) and the close-up (1), for an animation driven by something else. */
