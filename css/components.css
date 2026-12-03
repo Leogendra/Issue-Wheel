@@ -42,6 +42,14 @@
 	margin: 12px 0;
 }
 
+/* The tilt slider sits above the GitHub account settings, set apart by a line. */
+.account > .source-picker:first-child {
+	margin-top: 0;
+	padding-bottom: 14px;
+	border-bottom: 1px solid var(--line);
+	margin-bottom: 14px;
+}
+
 .source-picker[hidden] {
 	display: none;
 }
@@ -275,7 +283,7 @@
 	text-decoration: none;
 }
 
-.spin-button.is-link svg {
+.is-link svg {
 	width: 16px;
 	height: 16px;
 	fill: none;
@@ -374,19 +382,47 @@
 	stroke-linejoin: round;
 }
 
-/* The gear view: who is connected, and how to change it. */
-.account-actions {
+/* The gear view: who is connected, and how to change it, with the account actions on the title's row. */
+.account-header {
 	display: flex;
 	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
 	gap: 8px;
+	margin-bottom: 2px;
+}
+
+.account-header h2 {
+	margin: 0;
+}
+
+.account-actions {
+	display: flex;
+	gap: 6px;
 }
 
 .account-actions .secondary-button {
 	margin-top: 0;
+	padding: 6px 10px;
+	border-radius: 10px;
+	font-size: .85rem;
 	text-decoration: none;
 }
 
-.danger-button {
+.account-actions .is-link svg {
+	width: 14px;
+	height: 14px;
+}
+
+/* A link styled as a button carries an outward arrow, so that it reads as leaving the page. */
+.secondary-button.is-link {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.secondary-button.danger-button {
+	border-color: var(--bad);
 	color: var(--bad);
 }
 

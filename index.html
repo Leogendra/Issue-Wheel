@@ -84,7 +84,20 @@
 					<button class="spin-button" id="spin-button" disabled>Spin the wheel</button>
 				</section>
 				<section class="account" id="account" hidden>
-					<h2>GitHub account</h2>
+					<label class="source-picker">
+						<span class="source-label">Tilt</span>
+						<input type="range" id="tilt-slider" min="0" max="1.2" step="0.01" aria-label="Wheel tilt">
+					</label>
+					<div class="account-header">
+						<h2>GitHub account</h2>
+						<div class="account-actions">
+							<a class="secondary-button is-link" href="https://github.com/settings/tokens/new?scopes=repo&amp;description=Issue%20Wheel" target="_blank" rel="noopener">
+								New token
+								<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7" /><path d="M8 7h9v9" /></svg>
+							</a>
+							<button class="secondary-button danger-button" id="disconnect-button">Disconnect</button>
+						</div>
+					</div>
 					<p class="onboarding-lead">Connected as <strong id="account-login"></strong>. The token is stored in this browser.</p>
 					<label class="source-picker">
 						<span class="source-label">Source</span>
@@ -94,14 +107,6 @@
 						<span class="source-label">Repository</span>
 						<select id="choice-select" aria-label="Which repository to load"></select>
 					</label>
-					<label class="source-picker">
-						<span class="source-label">Tilt</span>
-						<input type="range" id="tilt-slider" min="0" max="1.2" step="0.01" aria-label="Wheel tilt">
-					</label>
-					<div class="account-actions">
-						<a class="secondary-button" href="https://github.com/settings/tokens/new?scopes=repo&amp;description=Issue%20Wheel" target="_blank" rel="noopener">Create a new token</a>
-						<button class="secondary-button danger-button" id="disconnect-button">Disconnect</button>
-					</div>
 				</section>
 			</div>
 			<footer class="card-dock">
