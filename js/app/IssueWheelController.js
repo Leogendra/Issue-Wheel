@@ -34,6 +34,7 @@ export class IssueWheelController {
 	#issues = [];
 	#messages = null;
 	#captionContents = [];
+	#winnerIndex = null;
 	#colorsEnabled = true;
 	#numbersEnabled = true;
 
@@ -120,6 +121,7 @@ export class IssueWheelController {
 	#showOnboarding() {
 		this.#issues = [];
 		this.#captionContents = [];
+		this.#winnerIndex = null;
 		this.#wheel.setItems(TOKEN_PROMPT_LABELS.map((label) => ({ label, color: NEUTRAL_COLOR })));
 		this.#issueCaption.clear();
 		this.#updateZoomToggleButton();
@@ -155,12 +157,12 @@ export class IssueWheelController {
 		this.#accountPanel.setInteractive(false);
 		this.#resultPanel.setMessage("The wheel is spinning…");
 		this.#tickSound.prepare();
-		const winnerIndex = await this.#wheel.spin();
-		if (winnerIndex === null) {
+		this.#winnerIndex = await this.#wheel.spin();
+		if (this.#winnerIndex === null) {
 			this.#resultPanel.setMessage("Nothing to pick.");
 		} else {
 			this.#resultPanel.setMessage(this.#messages.winner);
-			this.#issueCaption.showWinner(this.#captionContents[winnerIndex]);
+			this.#issueCaption.showWinner(this.#captionContents[this.#winnerIndex]);
 		}
 		this.#resultPanel.setSpinEnabled(true);
 		this.#zoomToggleButton.setInteractive(true);
@@ -176,23 +178,16 @@ export class IssueWheelController {
 		this.#updateZoomToggleButton();
 	}
 
-	/**
-	 * Turning the colors off paints every segment in one neutral color and hides the caption's dot; the wheel is rebuilt, so the
-	 * winner is forgotten, but the zoom is kept.
-	 */
+	/** Turning the colors off paints every segment in one neutral color and hides the caption's dot; the zoom and the winner are kept. */
 	setColorsEnabled(isEnabled) {
 		this.#colorsEnabled = isEnabled;
-		if (this.#issues.length > 0) {
-			this.#showIssues(this.#issues, this.#messages, { keepZoom: true });
-		}
+		this.#restyleIssues();
 	}
 
-	/** Turning the numbers off removes the "#12" in front of the wheel's labels, not from the caption; the wheel is rebuilt like for the colors. */
+	/** Turning the numbers off removes the "#12" in front of the wheel's labels, not from the caption; the zoom and the winner are kept. */
 	setNumbersEnabled(isEnabled) {
 		this.#numbersEnabled = isEnabled;
-		if (this.#issues.length > 0) {
-			this.#showIssues(this.#issues, this.#messages, { keepZoom: true });
-		}
+		this.#restyleIssues();
 	}
 
 	/** The button is only shown while there are issues to zoom on, and offers the opposite of the current zoom. */
@@ -201,23 +196,44 @@ export class IssueWheelController {
 		this.#zoomToggleButton.setZoomed(this.#wheel.isZoomed);
 	}
 
-	#showIssues(issues, messages, { keepZoom = false } = {}) {
+	#showIssues(issues, messages) {
 		this.#issues = issues;
 		this.#messages = messages;
-		this.#captionContents = issues.map((issue) => ({
+		this.#winnerIndex = null;
+		this.#captionContents = this.#buildCaptionContents();
+		this.#wheel.setItems(this.#buildWheelItems());
+		this.#issueCaption.clear();
+		this.#updateZoomToggleButton();
+		this.#resultPanel.setSpinEnabled(issues.length > 0);
+		this.#resultPanel.setMessage(issues.length > 0 ? messages.count(issues.length) : messages.none);
+	}
+
+	/** Redraws the same issues after a display setting changed, without touching the message, the caption text or the winner. */
+	#restyleIssues() {
+		if (this.#issues.length === 0) {
+			return;
+		}
+		this.#captionContents = this.#buildCaptionContents();
+		this.#wheel.restyleItems(this.#buildWheelItems());
+		if (this.#winnerIndex !== null) {
+			this.#issueCaption.showWinner(this.#captionContents[this.#winnerIndex]);
+		}
+	}
+
+	#buildCaptionContents() {
+		return this.#issues.map((issue) => ({
 			color: this.#colorsEnabled ? this.#colorPalette.colorFor(issue.repositoryName) : null,
 			repositoryName: issue.repositoryName,
 			issueNumber: issue.number,
 			title: issue.title,
 		}));
-		this.#wheel.setItems(issues.map((issue, index) => ({
+	}
+
+	#buildWheelItems() {
+		return this.#issues.map((issue, index) => ({
 			label: formatIssueLabel(issue, this.#numbersEnabled),
 			color: this.#captionContents[index].color ?? NEUTRAL_COLOR,
-		})), { keepZoom });
-		this.#issueCaption.clear();
-		this.#updateZoomToggleButton();
-		this.#resultPanel.setSpinEnabled(issues.length > 0);
-		this.#resultPanel.setMessage(issues.length > 0 ? messages.count(issues.length) : messages.none);
+		}));
 	}
 
 	#handleSegmentChanged(index) {

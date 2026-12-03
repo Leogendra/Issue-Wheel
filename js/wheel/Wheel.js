@@ -69,20 +69,27 @@ export class Wheel {
 		return this.#restCloseUpTarget === 1;
 	}
 
-	/**
-	 * Replaces the displayed items and rebuilds the wheel, in overview unless keepZoom is set, e.g. when only the colors
-	 * of the same items change.
-	 */
-	setItems(items, { keepZoom = false } = {}) {
+	/** Replaces the displayed items and rebuilds the wheel, in overview and with no winner. */
+	setItems(items) {
 		this.#items = [...items];
 		this.#winnerIndex = NO_SEGMENT;
 		this.#winnerOutline.hide();
 		this.#cameraRig.setSegmentCount(this.#items.length);
-		if (!keepZoom) {
-			this.#restCloseUpTarget = 0;
-			this.#cameraRig.setCloseUpAmount(0);
-		}
+		this.#restCloseUpTarget = 0;
+		this.#cameraRig.setCloseUpAmount(0);
 		this.#buildWheel();
+	}
+
+	/**
+	 * Redraws the same items with new labels or colors, e.g. when the colors are turned off: the zoom and the winner are kept.
+	 * The items must be as many, and in the same order, as the displayed ones.
+	 */
+	restyleItems(items) {
+		this.#items = [...items];
+		this.#buildWheel();
+		if (this.#winnerIndex !== NO_SEGMENT) {
+			this.#winnerOutline.show(this.#winnerIndex, this.#items.length);
+		}
 	}
 
 	/** Moves the camera to the close-up around the flapper, or back to the overview of the whole wheel; ignored while spinning. */
