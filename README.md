@@ -21,7 +21,7 @@ The "Source" list in the gear panel offers:
 
 - Issues I created
 - Issues assigned to me
-- Repositories: one segment per repository that has open issues, the wheel picks a repository
+- Repositories that have open issues
 - Issues of a repository: a second list appears with the repositories that have open issues; the wheel is filled with the issues of the one you pick
 
 Repositories are built from the open issues GitHub returns for `GET /issues?filter=all`, so only repositories you can see through your token appear.
