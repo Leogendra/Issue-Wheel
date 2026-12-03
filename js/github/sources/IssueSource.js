@@ -11,6 +11,7 @@
  * @property {string} winner shown above the picked entry
  * @property {(count: number) => string} count
  * @property {string} none
+ * @property {string} prompt shown under the wheel until the first spin
  */
 
 /** @type {Messages} */
@@ -18,6 +19,7 @@ const ISSUE_MESSAGES = {
 	winner: "Your next issue:",
 	count: (count) => `${count} open issue${count > 1 ? "s" : ""}`,
 	none: "No open issue found.",
+	prompt: "Pick your next issue...",
 };
 
 /**

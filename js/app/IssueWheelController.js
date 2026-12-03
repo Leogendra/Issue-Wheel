@@ -8,6 +8,16 @@ function formatIssueLabel(issue, showNumber) {
 	return showNumber && issue.number !== null ? `#${issue.number} ${issue.title}` : issue.title;
 }
 
+/** Returns a copy of `items` in a random order (Fisher–Yates), every order being equally likely. */
+function shuffled(items) {
+	const copy = [...items];
+	for (let index = copy.length - 1; index > 0; index--) {
+		const otherIndex = Math.floor(Math.random() * (index + 1));
+		[copy[index], copy[otherIndex]] = [copy[otherIndex], copy[index]];
+	}
+	return copy;
+}
+
 /** Tells the user why GitHub did not accept the token: a refused token is theirs to fix, anything else is not. */
 function describeConnectionError(error) {
 	if (error instanceof GitHubApiError && error.status === UNAUTHORIZED_STATUS) {
@@ -29,6 +39,7 @@ export class IssueWheelController {
 	#colorsToggle;
 	#numbersToggle;
 	#sourcePicker;
+	#shuffleButton;
 	#createIssueSource;
 	#fetchLogin;
 	#issues = [];
@@ -42,7 +53,7 @@ export class IssueWheelController {
 	 * `createIssueSource(token)` returns the IssueSource feeding the wheel, the one currently chosen in the source picker.
 	 * `fetchLogin(token)` resolves with the login of the token's owner, and rejects when GitHub does not accept the token.
 	 */
-	constructor({ wheel, resultPanel, issueCaption, zoomToggleButton, accountPanel, tokenStorage, tickSound, colorPalette, colorsToggle, numbersToggle, sourcePicker, createIssueSource, fetchLogin }) {
+	constructor({ wheel, resultPanel, issueCaption, zoomToggleButton, accountPanel, tokenStorage, tickSound, colorPalette, colorsToggle, numbersToggle, sourcePicker, shuffleButton, createIssueSource, fetchLogin }) {
 		this.#wheel = wheel;
 		this.#resultPanel = resultPanel;
 		this.#issueCaption = issueCaption;
@@ -54,11 +65,14 @@ export class IssueWheelController {
 		this.#colorsToggle = colorsToggle;
 		this.#numbersToggle = numbersToggle;
 		this.#sourcePicker = sourcePicker;
+		this.#shuffleButton = shuffleButton;
 		this.#createIssueSource = createIssueSource;
 		this.#fetchLogin = fetchLogin;
 		wheel.onSegmentChanged((index) => this.#handleSegmentChanged(index));
 		zoomToggleButton.onToggled((isZoomed) => this.setZoomed(isZoomed));
+		shuffleButton.onClicked(() => this.shuffle());
 		this.#updateZoomToggleButton();
+		this.#updateShuffleButton();
 	}
 
 	/** Connects with the saved token, or opens the onboarding guide when there is none. */
@@ -125,6 +139,7 @@ export class IssueWheelController {
 		this.#wheel.setItems(TOKEN_PROMPT_LABELS.map((label) => ({ label, color: NEUTRAL_COLOR })));
 		this.#issueCaption.clear();
 		this.#updateZoomToggleButton();
+		this.#updateShuffleButton();
 		this.#resultPanel.setSpinEnabled(false);
 		this.#sourcePicker.setInteractive(false);
 		this.#accountPanel.showOnboarding();
@@ -135,6 +150,7 @@ export class IssueWheelController {
 		this.#resultPanel.setSpinEnabled(false);
 		this.#resultPanel.setMessage("Loading issues…");
 		this.#sourcePicker.setInteractive(false);
+		this.#shuffleButton.setInteractive(false);
 		try {
 			const source = this.#createIssueSource(token);
 			if (refreshChoices) {
@@ -145,6 +161,7 @@ export class IssueWheelController {
 			this.#resultPanel.setMessage(`Could not load issues: ${error.message}`);
 		} finally {
 			this.#sourcePicker.setInteractive(true);
+			this.#updateShuffleButton();
 		}
 	}
 
@@ -154,6 +171,7 @@ export class IssueWheelController {
 		this.#colorsToggle.setInteractive(false);
 		this.#numbersToggle.setInteractive(false);
 		this.#sourcePicker.setInteractive(false);
+		this.#shuffleButton.setInteractive(false);
 		this.#accountPanel.setInteractive(false);
 		this.#resultPanel.setMessage("The wheel is spinning…");
 		this.#tickSound.prepare();
@@ -170,7 +188,15 @@ export class IssueWheelController {
 		this.#colorsToggle.setInteractive(true);
 		this.#numbersToggle.setInteractive(true);
 		this.#sourcePicker.setInteractive(true);
+		this.#updateShuffleButton();
 		this.#accountPanel.setInteractive(true);
+	}
+
+	/** Puts the same issues back on the wheel in a random order; the winner is forgotten, since its segment has moved. */
+	shuffle() {
+		if (this.#issues.length > 1) {
+			this.#showIssues(shuffled(this.#issues), this.#messages);
+		}
 	}
 
 	setZoomed(isZoomed) {
@@ -196,14 +222,24 @@ export class IssueWheelController {
 		this.#zoomToggleButton.setZoomed(this.#wheel.isZoomed);
 	}
 
+	/** Shuffling needs at least two issues to change anything. */
+	#updateShuffleButton() {
+		this.#shuffleButton.setInteractive(this.#issues.length > 1);
+	}
+
 	#showIssues(issues, messages) {
 		this.#issues = issues;
 		this.#messages = messages;
 		this.#winnerIndex = null;
 		this.#captionContents = this.#buildCaptionContents();
 		this.#wheel.setItems(this.#buildWheelItems());
-		this.#issueCaption.clear();
+		if (issues.length > 0) {
+			this.#issueCaption.showPrompt(messages.prompt);
+		} else {
+			this.#issueCaption.clear();
+		}
 		this.#updateZoomToggleButton();
+		this.#updateShuffleButton();
 		this.#resultPanel.setSpinEnabled(issues.length > 0);
 		this.#resultPanel.setMessage(issues.length > 0 ? messages.count(issues.length) : messages.none);
 	}

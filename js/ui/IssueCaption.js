@@ -21,14 +21,22 @@ export class IssueCaption {
 		this.#render(content);
 	}
 
+	/** Fills the block with a muted hint until the wheel is spun, so that it does not sit empty. */
+	showPrompt(message) {
+		this.clear();
+		this.#element.classList.add("is-prompt");
+		this.#titleElement.textContent = message;
+	}
+
 	clear() {
-		this.#element.classList.remove("is-winner");
+		this.#element.classList.remove("is-winner", "is-prompt");
 		this.#swatchElement.hidden = true;
 		this.#repositoryElement.textContent = "";
 		this.#titleElement.textContent = "";
 	}
 
 	#render(content) {
+		this.#element.classList.remove("is-prompt");
 		this.#swatchElement.hidden = content.color === null;
 		this.#swatchElement.style.backgroundColor = content.color ?? "";
 		this.#repositoryElement.textContent = content.issueNumber === null ? content.repositoryName : `${content.repositoryName} #${content.issueNumber}`;

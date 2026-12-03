@@ -85,18 +85,28 @@
 				</section>
 				<section class="account" id="account" hidden>
 					<div class="account-settings">
-						<label class="source-picker">
-							<span class="source-label">Tilt</span>
-							<input type="range" id="tilt-slider" min="0" max="1.2" step="0.01" aria-label="Wheel tilt">
-						</label>
-						<label class="source-picker">
-							<span class="source-label">Source</span>
-							<select id="source-select" aria-label="What to load from GitHub"></select>
-						</label>
-						<label class="source-picker" id="choice-picker" hidden>
-							<span class="source-label">Repository</span>
-							<select id="choice-select" aria-label="Which repository to load"></select>
-						</label>
+						<div class="settings-group">
+							<label class="source-picker">
+								<span class="source-label">Tilt</span>
+								<input type="range" id="tilt-slider" min="0" max="1.2" step="0.01" aria-label="Wheel tilt">
+							</label>
+						</div>
+						<div class="settings-group">
+							<label class="source-picker">
+								<span class="source-label">Source</span>
+								<select id="source-select" aria-label="What to load from GitHub"></select>
+							</label>
+							<label class="source-picker" id="choice-picker" hidden>
+								<span class="source-label">Repository</span>
+								<select id="choice-select" aria-label="Which repository to load"></select>
+							</label>
+						</div>
+						<div class="settings-group">
+							<div class="source-picker">
+								<span class="source-label">Order</span>
+								<button class="secondary-button" id="shuffle-button" disabled>Shuffle</button>
+							</div>
+						</div>
 					</div>
 					<div class="account-header">
 						<h2>GitHub account</h2>
