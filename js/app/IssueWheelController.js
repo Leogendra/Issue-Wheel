@@ -1,7 +1,6 @@
 import { GitHubApiError } from "../github/GitHubApiError.js";
 
 const NEUTRAL_COLOR = "#7b8294";
-const TOKEN_PROMPT_LABELS = ["Your issues", "will appear", "on this wheel", "once connected"];
 const UNAUTHORIZED_STATUS = 401;
 
 function formatIssueLabel(issue, showNumber) {
@@ -131,12 +130,12 @@ export class IssueWheelController {
 		}
 	}
 
-	/** Fills the wheel with a few segments saying that issues will come, since there is none to show yet; the wheel cannot be spun. */
+	/** Shows a blank wheel, since there is no issue to show yet; the wheel cannot be spun. */
 	#showOnboarding() {
 		this.#issues = [];
 		this.#captionContents = [];
 		this.#winnerIndex = null;
-		this.#wheel.setItems(TOKEN_PROMPT_LABELS.map((label) => ({ label, color: NEUTRAL_COLOR })));
+		this.#wheel.setItems([]);
 		this.#issueCaption.clear();
 		this.#updateZoomToggleButton();
 		this.#updateShuffleButton();
