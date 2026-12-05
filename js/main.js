@@ -5,7 +5,9 @@ import { ISSUE_SOURCES, IssueSourceFactory } from "./github/sources/issueSources
 import { ISSUE_ORDERS, RANDOM_ORDER } from "./issues/issueOrders.js";
 import { TickSound } from "./audio/TickSound.js";
 import { RepositoryColorPalette } from "./colors/RepositoryColorPalette.js";
+import { COLOR_SOURCES, resolveColorSourceId } from "./colors/colorSources.js";
 import { ColorPreferenceStorage } from "./storage/ColorPreferenceStorage.js";
+import { ColorSourcePreferenceStorage } from "./storage/ColorSourcePreferenceStorage.js";
 import { LabelPreferenceStorage } from "./storage/LabelPreferenceStorage.js";
 import { NumberPreferenceStorage } from "./storage/NumberPreferenceStorage.js";
 import { OrderPreferenceStorage } from "./storage/OrderPreferenceStorage.js";
@@ -13,6 +15,7 @@ import { SoundPreferenceStorage } from "./storage/SoundPreferenceStorage.js";
 import { TiltPreferenceStorage } from "./storage/TiltPreferenceStorage.js";
 import { TokenStorage } from "./storage/TokenStorage.js";
 import { AccountPanel } from "./ui/AccountPanel.js";
+import { ColorSourcePicker } from "./ui/ColorSourcePicker.js";
 import { ColorsToggle } from "./ui/ColorsToggle.js";
 import { LabelsToggle } from "./ui/LabelsToggle.js";
 import { NumbersToggle } from "./ui/NumbersToggle.js";
@@ -34,6 +37,9 @@ const soundPreferenceStorage = new SoundPreferenceStorage();
 const tickSound = new TickSound(soundPreferenceStorage.loadMuted());
 const colorsToggle = new ColorsToggle();
 const colorPreferenceStorage = new ColorPreferenceStorage();
+const colorSourcePicker = new ColorSourcePicker();
+colorSourcePicker.setColorSources(COLOR_SOURCES);
+const colorSourcePreferenceStorage = new ColorSourcePreferenceStorage();
 const numbersToggle = new NumbersToggle();
 const numberPreferenceStorage = new NumberPreferenceStorage();
 const labelsToggle = new LabelsToggle();
@@ -55,6 +61,7 @@ const controller = new IssueWheelController({
 	tickSound,
 	colorPalette: new RepositoryColorPalette(),
 	colorsToggle,
+	colorSourcePicker,
 	numbersToggle,
 	labelsToggle,
 	sourcePicker,
@@ -75,6 +82,14 @@ controller.setColorsEnabled(colorsEnabled);
 colorsToggle.onToggled((isEnabled) => {
 	controller.setColorsEnabled(isEnabled);
 	colorPreferenceStorage.saveEnabled(isEnabled);
+});
+
+const colorSourceId = resolveColorSourceId(colorSourcePreferenceStorage.loadColorSourceId());
+colorSourcePicker.setSelected(colorSourceId);
+controller.setColorSource(colorSourceId);
+colorSourcePicker.onChanged((newColorSourceId) => {
+	controller.setColorSource(newColorSourceId);
+	colorSourcePreferenceStorage.saveColorSourceId(newColorSourceId);
 });
 
 const numbersEnabled = numberPreferenceStorage.loadEnabled();

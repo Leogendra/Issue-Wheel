@@ -1,4 +1,5 @@
 import { GitHubApiError } from "../github/GitHubApiError.js";
+import { LABEL_COLOR_SOURCE_ID, REPOSITORY_COLOR_SOURCE_ID } from "../colors/colorSources.js";
 import { ISSUE_ORDERS, RANDOM_ORDER, findIssueOrder } from "../issues/issueOrders.js";
 import { primaryLabel } from "../issues/primaryLabel.js";
 
@@ -37,6 +38,7 @@ export class IssueWheelController {
 	#tickSound;
 	#colorPalette;
 	#colorsToggle;
+	#colorSourcePicker;
 	#numbersToggle;
 	#labelsToggle;
 	#sourcePicker;
@@ -49,6 +51,7 @@ export class IssueWheelController {
 	#captionContents = [];
 	#winnerIndex = null;
 	#colorsEnabled = true;
+	#colorSourceId = REPOSITORY_COLOR_SOURCE_ID;
 	#numbersEnabled = true;
 	#labelsEnabled = false;
 
@@ -56,7 +59,7 @@ export class IssueWheelController {
 	 * `createIssueSource(token)` returns the IssueSource feeding the wheel, the one currently chosen in the source picker.
 	 * `fetchLogin(token)` resolves with the login of the token's owner, and rejects when GitHub does not accept the token.
 	 */
-	constructor({ wheel, resultPanel, issueCaption, zoomToggleButton, accountPanel, tokenStorage, tickSound, colorPalette, colorsToggle, numbersToggle, labelsToggle, sourcePicker, orderPicker, createIssueSource, fetchLogin }) {
+	constructor({ wheel, resultPanel, issueCaption, zoomToggleButton, accountPanel, tokenStorage, tickSound, colorPalette, colorsToggle, colorSourcePicker, numbersToggle, labelsToggle, sourcePicker, orderPicker, createIssueSource, fetchLogin }) {
 		this.#wheel = wheel;
 		this.#resultPanel = resultPanel;
 		this.#issueCaption = issueCaption;
@@ -66,6 +69,7 @@ export class IssueWheelController {
 		this.#tickSound = tickSound;
 		this.#colorPalette = colorPalette;
 		this.#colorsToggle = colorsToggle;
+		this.#colorSourcePicker = colorSourcePicker;
 		this.#numbersToggle = numbersToggle;
 		this.#labelsToggle = labelsToggle;
 		this.#sourcePicker = sourcePicker;
@@ -211,6 +215,7 @@ export class IssueWheelController {
 		this.#resultPanel.setSpinEnabled(false);
 		this.#zoomToggleButton.setInteractive(false);
 		this.#colorsToggle.setInteractive(false);
+		this.#colorSourcePicker.setInteractive(false);
 		this.#numbersToggle.setInteractive(false);
 		this.#labelsToggle.setInteractive(false);
 		this.#sourcePicker.setInteractive(false);
@@ -223,6 +228,7 @@ export class IssueWheelController {
 		this.#zoomToggleButton.setInteractive(true);
 		this.#updateZoomToggleButton();
 		this.#colorsToggle.setInteractive(true);
+		this.#colorSourcePicker.setInteractive(true);
 		this.#numbersToggle.setInteractive(true);
 		this.#labelsToggle.setInteractive(true);
 		this.#sourcePicker.setInteractive(true);
@@ -238,6 +244,12 @@ export class IssueWheelController {
 	/** Turning the colors off paints every segment in one neutral color and hides the caption's dot; the zoom and the winner are kept. */
 	setColorsEnabled(isEnabled) {
 		this.#colorsEnabled = isEnabled;
+		this.#restyleIssues();
+	}
+
+	/** Chooses what the colors stand for, the repository or the primary label of each issue; the zoom and the winner are kept. */
+	setColorSource(colorSourceId) {
+		this.#colorSourceId = colorSourceId;
 		this.#restyleIssues();
 	}
 
@@ -312,19 +324,18 @@ export class IssueWheelController {
 		}
 	}
 
-	/** The label's color when the order groups by label and the issue has one, otherwise the repository's; null when the colors are off. */
-	#colorFor(issue, colorsByLabel) {
+	/** The label's color when the colors stand for labels and the issue has one, otherwise the repository's; null when the colors are off. */
+	#colorFor(issue) {
 		if (!this.#colorsEnabled) {
 			return null;
 		}
-		const label = colorsByLabel ? primaryLabel(issue) : null;
+		const label = this.#colorSourceId === LABEL_COLOR_SOURCE_ID ? primaryLabel(issue) : null;
 		return label?.color ?? this.#colorPalette.colorFor(issue.repositoryName);
 	}
 
 	#buildCaptionContents() {
-		const colorsByLabel = this.#effectiveOrder.colorsByLabel === true;
 		return this.#issues.map((issue) => ({
-			color: this.#colorFor(issue, colorsByLabel),
+			color: this.#colorFor(issue),
 			repositoryName: issue.repositoryName,
 			issueNumber: issue.number,
 			labelNames: this.#labelsEnabled ? issue.labels.map(({ name }) => name) : [],

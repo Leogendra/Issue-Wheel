@@ -41,7 +41,6 @@ function compareByRepository(first, second) {
  * @property {string} label what the order list shows
  * @property {(issues: import("../github/sources/IssueSource.js").Issue[]) => boolean} appliesTo false when the issues lack what the order needs, e.g. the entries of the "Repositories" route have no number
  * @property {(issues: import("../github/sources/IssueSource.js").Issue[]) => import("../github/sources/IssueSource.js").Issue[]} sort returns a new array; the sort is stable, so ties keep their previous order
- * @property {boolean} [colorsByLabel] paints the wheel with the color of each issue's primary label instead of its repository's
  */
 
 /** @type {IssueOrder} */
@@ -79,7 +78,6 @@ export const ISSUE_ORDERS = [
 		label: "Label",
 		appliesTo: (issues) => issues.some(({ labels }) => labels.length > 0),
 		sort: (issues) => issues.toSorted(compareByPrimaryLabel),
-		colorsByLabel: true,
 	},
 ];
 
