@@ -10,6 +10,6 @@ export async function fetchOpenIssues(client, filter) {
 			repositoryName: item.repository.full_name,
 			url: item.html_url,
 			createdAt: Date.parse(item.created_at),
-			labels: item.labels.map(({ name, color }) => ({ name, color: `#${color}` })),
+			labels: item.labels.map(({ name, color }) => ({ name: name.toLowerCase(), color: `#${color}` })),
 		}));
 }
