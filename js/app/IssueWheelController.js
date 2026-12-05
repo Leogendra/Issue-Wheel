@@ -184,7 +184,7 @@ export class IssueWheelController {
 			return;
 		}
 		this.#lockControls();
-		this.#issues = this.#effectiveOrder.sort(this.#issues);
+		this.#issues = this.#sortForWheel(this.#issues);
 		this.#winnerIndex = null;
 		this.#captionContents = this.#buildCaptionContents();
 		this.#issueCaption.showPrompt(this.#messages.prompt);
@@ -248,6 +248,11 @@ export class IssueWheelController {
 		return chosenOrder.appliesTo(issues) ? chosenOrder : RANDOM_ORDER;
 	}
 
+	/** The wheel lays its items out counterclockwise, so the sorted issues are reversed to read clockwise, the first one just below the pointer. */
+	#sortForWheel(issues) {
+		return this.#orderFor(issues).sort(issues).reverse();
+	}
+
 	/** Reordering needs at least two issues to change anything; shuffling again only means something for the random order. */
 	#updateOrderPicker() {
 		const order = this.#effectiveOrder;
@@ -258,7 +263,7 @@ export class IssueWheelController {
 	}
 
 	#showIssues(issues, messages) {
-		this.#issues = this.#orderFor(issues).sort(issues);
+		this.#issues = this.#sortForWheel(issues);
 		this.#messages = messages;
 		this.#winnerIndex = null;
 		this.#captionContents = this.#buildCaptionContents();
