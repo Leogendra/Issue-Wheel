@@ -23,6 +23,18 @@ function compareByPrimaryLabel(first, second) {
 	return firstLabel.name.localeCompare(secondLabel.name);
 }
 
+/** Repositories A to Z; inside one, by issue number, or by title when the entries have none (e.g. the "Repositories" route). */
+function compareByRepository(first, second) {
+	const byRepository = first.repositoryName.localeCompare(second.repositoryName);
+	if (byRepository !== 0) {
+		return byRepository;
+	}
+	if (first.number === null || second.number === null) {
+		return first.title.localeCompare(second.title);
+	}
+	return first.number - second.number;
+}
+
 /**
  * @typedef {Object} IssueOrder
  * @property {string} id
@@ -55,6 +67,12 @@ export const ISSUE_ORDERS = [
 		label: "Date created",
 		appliesTo: (issues) => issues.every(({ createdAt }) => createdAt !== null),
 		sort: (issues) => issues.toSorted((first, second) => first.createdAt - second.createdAt),
+	},
+	{
+		id: "repository",
+		label: "Repository",
+		appliesTo: () => true,
+		sort: (issues) => issues.toSorted(compareByRepository),
 	},
 	{
 		id: "label",
