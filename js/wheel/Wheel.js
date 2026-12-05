@@ -41,6 +41,7 @@ export class Wheel {
 	#pointedIndex = NO_SEGMENT;
 	#hoveredIndex = NO_SEGMENT;
 	#isSpinning = false;
+	#isClockwise = false;
 	#segmentPicker;
 	#segmentChangedHandlers = [];
 	#segmentHoveredHandlers = [];
@@ -113,6 +114,13 @@ export class Wheel {
 		this.#tiltGroup.rotation.x = -tilt;
 	}
 
+	/** Makes the wheel turn clockwise or anticlockwise, when it spins and when it whirls; the flapper follows. Ignored while spinning. */
+	setClockwise(isClockwise) {
+		if (!this.#isSpinning) {
+			this.#isClockwise = isClockwise;
+		}
+	}
+
 	/** Registers a handler called with the index of the segment under the pointer each time it changes while spinning. */
 	onSegmentChanged(handler) {
 		this.#segmentChangedHandlers.push(handler);
@@ -138,7 +146,7 @@ export class Wheel {
 		this.#pointedIndex = findSegmentAtPointer(this.#angle, this.#items.length);
 		this.#spinStartCloseUp = this.#cameraRig.closeUpAmount;
 
-		this.#angle = await animateSpin(this.#angle, (angle, progress) => this.#applySpinFrame(angle, progress));
+		this.#angle = await animateSpin(this.#angle, this.#isClockwise, (angle, progress) => this.#applySpinFrame(angle, progress));
 		this.#winnerIndex = findSegmentAtPointer(this.#angle, this.#items.length);
 		this.#winnerOutline.show(this.#winnerIndex, this.#items.length);
 		this.#restCloseUpTarget = 1;
@@ -163,7 +171,7 @@ export class Wheel {
 		}
 		this.#isSpinning = true;
 		let isSwapped = false;
-		this.#angle = await animateWhirl(this.#angle, (angle, progress) => {
+		this.#angle = await animateWhirl(this.#angle, this.#isClockwise, (angle, progress) => {
 			this.#angle = angle;
 			if (!isSwapped && progress >= WHIRL_SWAP_PROGRESS) {
 				isSwapped = true;
@@ -282,7 +290,7 @@ export class Wheel {
 		if (this.#wheelGroup) {
 			this.#wheelGroup.rotation.z = this.#angle;
 		}
-		this.#flapper.update(deltaSeconds, this.#angle, this.#items.length);
+		this.#flapper.update(deltaSeconds, this.#angle, this.#items.length, this.#isClockwise);
 		this.#winnerOutline.update(deltaSeconds);
 		if (!this.#isSpinning) {
 			this.#cameraRig.easeCloseUpTowards(this.#restCloseUpTarget, deltaSeconds);

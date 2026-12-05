@@ -37,32 +37,35 @@ export class Flapper {
 		return this.#pivotGroup;
 	}
 
-	/** Advances the spring for the given frame, with the wheel at wheelAngle and segmentCount pegs on its rim. */
-	update(deltaSeconds, wheelAngle, segmentCount) {
-		const targetDeflection = segmentCount === 0 ? 0 : this.#computeTargetDeflection(deltaSeconds, wheelAngle, segmentCount);
+	/** Advances the spring for the given frame, with the wheel at wheelAngle and segmentCount pegs on its rim; a clockwise wheel pushes the tip down instead of up. */
+	update(deltaSeconds, wheelAngle, segmentCount, isClockwise) {
+		const targetDeflection = segmentCount === 0 ? 0 : this.#computeTargetDeflection(deltaSeconds, wheelAngle, segmentCount, isClockwise);
 		this.#integrateSpring(deltaSeconds, targetDeflection);
 		this.#armGroup.rotation.z = -Math.asin(THREE.MathUtils.clamp(this.#deflection / FLAPPER_LENGTH, -1, 1));
 		this.#previousWheelAngle = wheelAngle;
 	}
 
 	/**
-	 * The peg just below the tip pushes it up as it approaches, then slips past: a sawtooth in the distance to that peg.
-	 * When the pegs pass too fast for the tip to fall back between two of them (or several pass within one frame, which makes the sampled position meaningless), they sweep it up instead.
+	 * The peg approaching the tip pushes it as it comes, then slips past: a sawtooth in the distance to that peg, which is the one before the tip when the wheel turns anticlockwise and the one after it when it turns clockwise.
+	 * When the pegs pass too fast for the tip to fall back between two of them (or several pass within one frame, which makes the sampled position meaningless), they sweep it instead.
 	 */
-	#computeTargetDeflection(deltaSeconds, wheelAngle, segmentCount) {
+	#computeTargetDeflection(deltaSeconds, wheelAngle, segmentCount, isClockwise) {
 		const segmentAngle = TAU / segmentCount;
 		const spacing = segmentAngle * FLAPPER_TIP_RADIUS;
 		const maxDeflection = Math.min(MAX_TIP_DEFLECTION, spacing * MAX_DEFLECTION_PER_SPACING);
 		const pushLength = Math.min(PUSH_LENGTH, spacing * MAX_PUSH_LENGTH_PER_SPACING);
 
-		const distanceFromPeg = (getPointerAngleInWheel(wheelAngle) % segmentAngle) * FLAPPER_TIP_RADIUS;
+		const angleAfterPreviousPeg = getPointerAngleInWheel(wheelAngle) % segmentAngle;
+		const angleToApproachingPeg = isClockwise ? (segmentAngle - angleAfterPreviousPeg) % segmentAngle : angleAfterPreviousPeg;
+		const distanceFromPeg = angleToApproachingPeg * FLAPPER_TIP_RADIUS;
 		const sampledPush = Math.max(0, 1 - distanceFromPeg / pushLength);
 		const segmentsPerFrame = Math.abs(wheelAngle - this.#previousWheelAngle) / segmentAngle;
 		const segmentsPerSecond = deltaSeconds > 0 ? segmentsPerFrame / deltaSeconds : 0;
 		const unsampleableWeight = THREE.MathUtils.clamp((segmentsPerFrame - 0.5) / 0.5, 0, 1);
 		const carryWeight = Math.max(unsampleableWeight, THREE.MathUtils.smoothstep(segmentsPerSecond, CARRY_START_SEGMENTS_PER_SECOND, CARRY_FULL_SEGMENTS_PER_SECOND));
 
-		return THREE.MathUtils.lerp(maxDeflection * sampledPush, CARRIED_TIP_DEFLECTION, carryWeight);
+		const upwardDeflection = THREE.MathUtils.lerp(maxDeflection * sampledPush, CARRIED_TIP_DEFLECTION, carryWeight);
+		return isClockwise ? -upwardDeflection : upwardDeflection;
 	}
 
 	#integrateSpring(deltaSeconds, targetDeflection) {

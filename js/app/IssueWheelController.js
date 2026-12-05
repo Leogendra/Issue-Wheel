@@ -2,6 +2,7 @@ import { GitHubApiError } from "../github/GitHubApiError.js";
 import { LABEL_COLOR_SOURCE_ID, REPOSITORY_COLOR_SOURCE_ID } from "../colors/colorSources.js";
 import { ISSUE_ORDERS, RANDOM_ORDER, findIssueOrder } from "../issues/issueOrders.js";
 import { primaryLabel } from "../issues/primaryLabel.js";
+import { CLOCKWISE_ROTATION_ID } from "../wheel/rotationDirections.js";
 
 const NEUTRAL_COLOR = "#7b8294";
 const UNAUTHORIZED_STATUS = 401;
@@ -39,6 +40,7 @@ export class IssueWheelController {
 	#colorPalette;
 	#colorsToggle;
 	#colorSourcePicker;
+	#rotationDirectionPicker;
 	#numbersToggle;
 	#labelsToggle;
 	#sourcePicker;
@@ -59,7 +61,7 @@ export class IssueWheelController {
 	 * `createIssueSource(token)` returns the IssueSource feeding the wheel, the one currently chosen in the source picker.
 	 * `fetchLogin(token)` resolves with the login of the token's owner, and rejects when GitHub does not accept the token.
 	 */
-	constructor({ wheel, resultPanel, issueCaption, zoomToggleButton, accountPanel, tokenStorage, tickSound, colorPalette, colorsToggle, colorSourcePicker, numbersToggle, labelsToggle, sourcePicker, orderPicker, createIssueSource, fetchLogin }) {
+	constructor({ wheel, resultPanel, issueCaption, zoomToggleButton, accountPanel, tokenStorage, tickSound, colorPalette, colorsToggle, colorSourcePicker, rotationDirectionPicker, numbersToggle, labelsToggle, sourcePicker, orderPicker, createIssueSource, fetchLogin }) {
 		this.#wheel = wheel;
 		this.#resultPanel = resultPanel;
 		this.#issueCaption = issueCaption;
@@ -70,6 +72,7 @@ export class IssueWheelController {
 		this.#colorPalette = colorPalette;
 		this.#colorsToggle = colorsToggle;
 		this.#colorSourcePicker = colorSourcePicker;
+		this.#rotationDirectionPicker = rotationDirectionPicker;
 		this.#numbersToggle = numbersToggle;
 		this.#labelsToggle = labelsToggle;
 		this.#sourcePicker = sourcePicker;
@@ -216,6 +219,7 @@ export class IssueWheelController {
 		this.#zoomToggleButton.setInteractive(false);
 		this.#colorsToggle.setInteractive(false);
 		this.#colorSourcePicker.setInteractive(false);
+		this.#rotationDirectionPicker.setInteractive(false);
 		this.#numbersToggle.setInteractive(false);
 		this.#labelsToggle.setInteractive(false);
 		this.#sourcePicker.setInteractive(false);
@@ -229,6 +233,7 @@ export class IssueWheelController {
 		this.#updateZoomToggleButton();
 		this.#colorsToggle.setInteractive(true);
 		this.#colorSourcePicker.setInteractive(true);
+		this.#rotationDirectionPicker.setInteractive(true);
 		this.#numbersToggle.setInteractive(true);
 		this.#labelsToggle.setInteractive(true);
 		this.#sourcePicker.setInteractive(true);
@@ -251,6 +256,11 @@ export class IssueWheelController {
 	setColorSource(colorSourceId) {
 		this.#colorSourceId = colorSourceId;
 		this.#restyleIssues();
+	}
+
+	/** Chooses the way the wheel turns when it spins and when it whirls on a shuffle or a sort; the items stay where they are. */
+	setRotationDirection(rotationDirectionId) {
+		this.#wheel.setClockwise(rotationDirectionId === CLOCKWISE_ROTATION_ID);
 	}
 
 	/** Turning the numbers off removes the "#12" in front of the wheel's labels, not from the caption; the zoom and the winner are kept. */

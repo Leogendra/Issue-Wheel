@@ -3,6 +3,7 @@ import { DEFAULT_WHEEL_TILT } from "./wheel/wheelConfig.js";
 import { GitHubClient } from "./github/GitHubClient.js";
 import { ISSUE_SOURCES, IssueSourceFactory } from "./github/sources/issueSources.js";
 import { ISSUE_ORDERS, RANDOM_ORDER } from "./issues/issueOrders.js";
+import { ROTATION_DIRECTIONS, resolveRotationDirectionId } from "./wheel/rotationDirections.js";
 import { TickSound } from "./audio/TickSound.js";
 import { RepositoryColorPalette } from "./colors/RepositoryColorPalette.js";
 import { COLOR_SOURCES, resolveColorSourceId } from "./colors/colorSources.js";
@@ -11,6 +12,7 @@ import { ColorSourcePreferenceStorage } from "./storage/ColorSourcePreferenceSto
 import { LabelPreferenceStorage } from "./storage/LabelPreferenceStorage.js";
 import { NumberPreferenceStorage } from "./storage/NumberPreferenceStorage.js";
 import { OrderPreferenceStorage } from "./storage/OrderPreferenceStorage.js";
+import { RotationDirectionPreferenceStorage } from "./storage/RotationDirectionPreferenceStorage.js";
 import { SoundPreferenceStorage } from "./storage/SoundPreferenceStorage.js";
 import { TiltPreferenceStorage } from "./storage/TiltPreferenceStorage.js";
 import { TokenStorage } from "./storage/TokenStorage.js";
@@ -21,6 +23,7 @@ import { LabelsToggle } from "./ui/LabelsToggle.js";
 import { NumbersToggle } from "./ui/NumbersToggle.js";
 import { IssueCaption } from "./ui/IssueCaption.js";
 import { ResultPanel } from "./ui/ResultPanel.js";
+import { RotationDirectionPicker } from "./ui/RotationDirectionPicker.js";
 import { SoundToggle } from "./ui/SoundToggle.js";
 import { IssueOrderPicker } from "./ui/IssueOrderPicker.js";
 import { SourcePicker } from "./ui/SourcePicker.js";
@@ -40,6 +43,9 @@ const colorPreferenceStorage = new ColorPreferenceStorage();
 const colorSourcePicker = new ColorSourcePicker();
 colorSourcePicker.setColorSources(COLOR_SOURCES);
 const colorSourcePreferenceStorage = new ColorSourcePreferenceStorage();
+const rotationDirectionPicker = new RotationDirectionPicker();
+rotationDirectionPicker.setRotationDirections(ROTATION_DIRECTIONS);
+const rotationDirectionPreferenceStorage = new RotationDirectionPreferenceStorage();
 const numbersToggle = new NumbersToggle();
 const numberPreferenceStorage = new NumberPreferenceStorage();
 const labelsToggle = new LabelsToggle();
@@ -62,6 +68,7 @@ const controller = new IssueWheelController({
 	colorPalette: new RepositoryColorPalette(),
 	colorsToggle,
 	colorSourcePicker,
+	rotationDirectionPicker,
 	numbersToggle,
 	labelsToggle,
 	sourcePicker,
@@ -90,6 +97,14 @@ controller.setColorSource(colorSourceId);
 colorSourcePicker.onChanged((newColorSourceId) => {
 	controller.setColorSource(newColorSourceId);
 	colorSourcePreferenceStorage.saveColorSourceId(newColorSourceId);
+});
+
+const rotationDirectionId = resolveRotationDirectionId(rotationDirectionPreferenceStorage.loadRotationDirectionId());
+rotationDirectionPicker.setSelected(rotationDirectionId);
+controller.setRotationDirection(rotationDirectionId);
+rotationDirectionPicker.onChanged((newRotationDirectionId) => {
+	controller.setRotationDirection(newRotationDirectionId);
+	rotationDirectionPreferenceStorage.saveRotationDirectionId(newRotationDirectionId);
 });
 
 const numbersEnabled = numberPreferenceStorage.loadEnabled();

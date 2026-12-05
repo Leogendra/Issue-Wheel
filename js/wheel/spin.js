@@ -19,16 +19,21 @@ function easeInOutCubic(progress) {
 	return progress < 0.5 ? 4 * progress ** 3 : 1 - (2 - 2 * progress) ** 3 / 2;
 }
 
+/** The sign of the angle change for a wheel turning that way: its angle grows when it turns anticlockwise. */
+function angleSignOf(isClockwise) {
+	return isClockwise ? -1 : 1;
+}
+
 /** Animates the wheel angle from startAngle by a random amount, calling onAngle(angle, progress) on every frame, progress going from 0 to 1. Resolves with the final angle. */
-export function animateSpin(startAngle, onAngle) {
+export function animateSpin(startAngle, isClockwise, onAngle) {
 	const totalRotation = TAU * (MIN_EXTRA_TURNS + Math.random() * RANDOM_EXTRA_TURNS) + Math.random() * TAU;
 	const duration = prefersReducedMotion ? REDUCED_MOTION_DURATION_MS : SPIN_DURATION_MS;
-	return animateRotation(startAngle, totalRotation, duration, easeOutQuartic, onAngle);
+	return animateRotation(startAngle, totalRotation * angleSignOf(isClockwise), duration, easeOutQuartic, onAngle);
 }
 
 /** Animates a short burst of whole turns from startAngle, so that the wheel stops where it started; same callback and result as animateSpin. */
-export function animateWhirl(startAngle, onAngle) {
-	return animateRotation(startAngle, TAU * WHIRL_TURNS, WHIRL_DURATION_MS, easeInOutCubic, onAngle);
+export function animateWhirl(startAngle, isClockwise, onAngle) {
+	return animateRotation(startAngle, TAU * WHIRL_TURNS * angleSignOf(isClockwise), WHIRL_DURATION_MS, easeInOutCubic, onAngle);
 }
 
 function animateRotation(startAngle, totalRotation, duration, ease, onAngle) {
