@@ -4,6 +4,7 @@ import { PegRing } from "./PegRing.js";
 import { Flapper } from "./Flapper.js";
 import { WinnerOutline } from "./WinnerOutline.js";
 import { CameraRig } from "./CameraRig.js";
+import { SegmentPicker } from "./SegmentPicker.js";
 import { findSegmentAtPointer } from "./pointer.js";
 import { animateSpin, animateWhirl, prefersReducedMotion } from "./spin.js";
 import { DEFAULT_WHEEL_TILT } from "./wheelConfig.js";
@@ -38,8 +39,11 @@ export class Wheel {
 	#angle = 0;
 	#winnerIndex = NO_SEGMENT;
 	#pointedIndex = NO_SEGMENT;
+	#hoveredIndex = NO_SEGMENT;
 	#isSpinning = false;
+	#segmentPicker;
 	#segmentChangedHandlers = [];
+	#segmentHoveredHandlers = [];
 	#lastFrameTime = null;
 	#spinStartCloseUp = 0;
 	#restCloseUpTarget = 0;
@@ -54,9 +58,11 @@ export class Wheel {
 		this.#renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 		this.#renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
 		holderElement.appendChild(this.#renderer.domElement);
+		this.#segmentPicker = new SegmentPicker(this.#camera, this.#renderer.domElement);
 
 		this.#setUpScene();
 		this.#buildWheel();
+		this.#listenToPointer();
 		this.#resizeCanvas();
 		new ResizeObserver(() => this.#resizeCanvas()).observe(holderElement);
 		requestAnimationFrame((now) => this.#renderFrame(now));
@@ -75,6 +81,7 @@ export class Wheel {
 	setItems(items) {
 		this.#items = [...items];
 		this.#winnerIndex = NO_SEGMENT;
+		this.#hoveredIndex = NO_SEGMENT;
 		this.#winnerOutline.hide();
 		this.#cameraRig.setSegmentCount(this.#items.length);
 		this.#restCloseUpTarget = 0;
@@ -111,6 +118,14 @@ export class Wheel {
 		this.#segmentChangedHandlers.push(handler);
 	}
 
+	/**
+	 * Registers a handler called with the index of the segment under the mouse or the finger each time it changes, and with null
+	 * when it leaves the wheel. A touch stays on its segment until the next touch. Ignored while the wheel moves.
+	 */
+	onSegmentHovered(handler) {
+		this.#segmentHoveredHandlers.push(handler);
+	}
+
 	/** Spins the wheel and resolves with the index of the picked item, or null when there is nothing to pick. */
 	async spin() {
 		if (this.#isSpinning || this.#items.length === 0) {
@@ -118,6 +133,7 @@ export class Wheel {
 		}
 		this.#isSpinning = true;
 		this.#winnerIndex = NO_SEGMENT;
+		this.#hoveredIndex = NO_SEGMENT;
 		this.#winnerOutline.hide();
 		this.#pointedIndex = findSegmentAtPointer(this.#angle, this.#items.length);
 		this.#spinStartCloseUp = this.#cameraRig.closeUpAmount;
@@ -139,6 +155,7 @@ export class Wheel {
 			return;
 		}
 		this.#winnerIndex = NO_SEGMENT;
+		this.#hoveredIndex = NO_SEGMENT;
 		this.#winnerOutline.hide();
 		if (prefersReducedMotion) {
 			this.restyleItems(items);
@@ -167,6 +184,34 @@ export class Wheel {
 		this.setTilt(DEFAULT_WHEEL_TILT);
 		this.#tiltGroup.add(this.#flapper.object3D);
 		this.#scene.add(this.#tiltGroup);
+	}
+
+	/** The canvas lets pointer events through, so they are listened to on the frame, the part of the page the wheel is drawn over. */
+	#listenToPointer() {
+		this.#frameElement.addEventListener("pointermove", (event) => this.#hoverAt(event));
+		this.#frameElement.addEventListener("pointerdown", (event) => this.#hoverAt(event));
+		this.#frameElement.addEventListener("pointerleave", (event) => {
+			// A finger always leaves the frame when it is lifted: its segment has to stay shown.
+			if (event.pointerType === "mouse") {
+				this.#setHoveredIndex(NO_SEGMENT);
+			}
+		});
+	}
+
+	#hoverAt({ clientX, clientY }) {
+		if (this.#isSpinning || this.#items.length === 0) {
+			return;
+		}
+		const index = this.#segmentPicker.pick(clientX, clientY, this.#wheelGroup, this.#items.length);
+		this.#setHoveredIndex(index ?? NO_SEGMENT);
+	}
+
+	#setHoveredIndex(index) {
+		if (index === this.#hoveredIndex) {
+			return;
+		}
+		this.#hoveredIndex = index;
+		this.#segmentHoveredHandlers.forEach((handler) => handler(index === NO_SEGMENT ? null : index));
 	}
 
 	#buildWheel() {

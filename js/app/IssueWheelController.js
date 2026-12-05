@@ -73,6 +73,7 @@ export class IssueWheelController {
 		this.#createIssueSource = createIssueSource;
 		this.#fetchLogin = fetchLogin;
 		wheel.onSegmentChanged((index) => this.#handleSegmentChanged(index));
+		wheel.onSegmentHovered((index) => this.#handleSegmentHovered(index));
 		zoomToggleButton.onToggled((isZoomed) => this.setZoomed(isZoomed));
 		orderPicker.onShuffleRequested(() => this.reorder());
 		this.#updateZoomToggleButton();
@@ -341,5 +342,23 @@ export class IssueWheelController {
 	#handleSegmentChanged(index) {
 		this.#tickSound.tick();
 		this.#issueCaption.show(this.#captionContents[index]);
+	}
+
+	/** Names the issue under the mouse or the finger; when it is on no issue, or on the winner, the caption goes back to what the wheel stands on. */
+	#handleSegmentHovered(index) {
+		if (index === null || index === this.#winnerIndex) {
+			this.#showRestingCaption();
+		} else {
+			this.#issueCaption.show(this.#captionContents[index]);
+		}
+	}
+
+	/** The winner once the wheel has stopped on one, otherwise the hint to spin it. */
+	#showRestingCaption() {
+		if (this.#winnerIndex === null) {
+			this.#issueCaption.showPrompt(this.#messages.prompt);
+		} else {
+			this.#issueCaption.showWinner(this.#captionContents[this.#winnerIndex]);
+		}
 	}
 }

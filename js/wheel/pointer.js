@@ -8,8 +8,14 @@ export function getPointerAngleInWheel(wheelAngle) {
 	return (((POINTER_ANGLE - wheelAngle) % TAU) + TAU) % TAU;
 }
 
+/** Returns the index of the segment covering `angleInWheel`, an angle in the wheel's own frame. */
+export function findSegmentAtAngle(angleInWheel, segmentCount) {
+	const segmentAngle = TAU / segmentCount;
+	const normalizedAngle = ((angleInWheel % TAU) + TAU) % TAU;
+	return Math.floor(normalizedAngle / segmentAngle) % segmentCount;
+}
+
 /** Returns the index of the segment under the pointer. */
 export function findSegmentAtPointer(wheelAngle, segmentCount) {
-	const segmentAngle = TAU / segmentCount;
-	return Math.floor(getPointerAngleInWheel(wheelAngle) / segmentAngle) % segmentCount;
+	return findSegmentAtAngle(getPointerAngleInWheel(wheelAngle), segmentCount);
 }
