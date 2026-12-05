@@ -27,6 +27,8 @@ export class RepositoriesSource extends IssueSource {
 			title: `${name.split("/").pop()} (${issues.length})`,
 			repositoryName: name,
 			url: `https://github.com/${name}`,
+			createdAt: null,
+			labels: [],
 		}));
 	}
 }

@@ -1,20 +1,12 @@
 import { GitHubApiError } from "../github/GitHubApiError.js";
+import { ISSUE_ORDERS, RANDOM_ORDER, findIssueOrder } from "../issues/issueOrders.js";
+import { primaryLabel } from "../issues/primaryLabel.js";
 
 const NEUTRAL_COLOR = "#7b8294";
 const UNAUTHORIZED_STATUS = 401;
 
 function formatIssueLabel(issue, showNumber) {
 	return showNumber && issue.number !== null ? `#${issue.number} ${issue.title}` : issue.title;
-}
-
-/** Returns a copy of `items` in a random order (Fisher–Yates), every order being equally likely. */
-function shuffled(items) {
-	const copy = [...items];
-	for (let index = copy.length - 1; index > 0; index--) {
-		const otherIndex = Math.floor(Math.random() * (index + 1));
-		[copy[index], copy[otherIndex]] = [copy[otherIndex], copy[index]];
-	}
-	return copy;
 }
 
 /** Tells the user why GitHub did not accept the token: a refused token is theirs to fix, anything else is not. */
@@ -38,9 +30,10 @@ export class IssueWheelController {
 	#colorsToggle;
 	#numbersToggle;
 	#sourcePicker;
-	#shuffleButton;
+	#orderPicker;
 	#createIssueSource;
 	#fetchLogin;
+	#orderId = RANDOM_ORDER.id;
 	#issues = [];
 	#messages = null;
 	#captionContents = [];
@@ -52,7 +45,7 @@ export class IssueWheelController {
 	 * `createIssueSource(token)` returns the IssueSource feeding the wheel, the one currently chosen in the source picker.
 	 * `fetchLogin(token)` resolves with the login of the token's owner, and rejects when GitHub does not accept the token.
 	 */
-	constructor({ wheel, resultPanel, issueCaption, zoomToggleButton, accountPanel, tokenStorage, tickSound, colorPalette, colorsToggle, numbersToggle, sourcePicker, shuffleButton, createIssueSource, fetchLogin }) {
+	constructor({ wheel, resultPanel, issueCaption, zoomToggleButton, accountPanel, tokenStorage, tickSound, colorPalette, colorsToggle, numbersToggle, sourcePicker, orderPicker, createIssueSource, fetchLogin }) {
 		this.#wheel = wheel;
 		this.#resultPanel = resultPanel;
 		this.#issueCaption = issueCaption;
@@ -64,14 +57,14 @@ export class IssueWheelController {
 		this.#colorsToggle = colorsToggle;
 		this.#numbersToggle = numbersToggle;
 		this.#sourcePicker = sourcePicker;
-		this.#shuffleButton = shuffleButton;
+		this.#orderPicker = orderPicker;
 		this.#createIssueSource = createIssueSource;
 		this.#fetchLogin = fetchLogin;
 		wheel.onSegmentChanged((index) => this.#handleSegmentChanged(index));
 		zoomToggleButton.onToggled((isZoomed) => this.setZoomed(isZoomed));
-		shuffleButton.onClicked(() => this.shuffle());
+		orderPicker.onShuffleRequested(() => this.reorder());
 		this.#updateZoomToggleButton();
-		this.#updateShuffleButton();
+		this.#updateOrderPicker();
 	}
 
 	/** Connects with the saved token, or opens the onboarding guide when there is none. */
@@ -138,7 +131,7 @@ export class IssueWheelController {
 		this.#wheel.setItems([]);
 		this.#issueCaption.clear();
 		this.#updateZoomToggleButton();
-		this.#updateShuffleButton();
+		this.#updateOrderPicker();
 		this.#resultPanel.setSpinEnabled(false);
 		this.#sourcePicker.setInteractive(false);
 		this.#accountPanel.showOnboarding();
@@ -149,7 +142,7 @@ export class IssueWheelController {
 		this.#resultPanel.setSpinEnabled(false);
 		this.#resultPanel.setMessage("Loading issues…");
 		this.#sourcePicker.setInteractive(false);
-		this.#shuffleButton.setInteractive(false);
+		this.#orderPicker.setInteractive(false);
 		try {
 			const source = this.#createIssueSource(token);
 			if (refreshChoices) {
@@ -160,7 +153,7 @@ export class IssueWheelController {
 			this.#resultPanel.setMessage(`Could not load issues: ${error.message}`);
 		} finally {
 			this.#sourcePicker.setInteractive(true);
-			this.#updateShuffleButton();
+			this.#updateOrderPicker();
 		}
 	}
 
@@ -178,13 +171,20 @@ export class IssueWheelController {
 		this.#unlockControls();
 	}
 
-	/** Whirls the wheel while the same issues are put in a random order; the winner is forgotten, since its segment has moved. */
-	async shuffle() {
+	/** Chooses how the issues are ordered, now and each time they are loaded; the saved choice may not apply to every source. */
+	async setOrder(orderId) {
+		this.#orderId = orderId;
+		await this.reorder();
+	}
+
+	/** Whirls the wheel while the same issues are put in the chosen order, a new one when it is random; the winner is forgotten, since its segment has moved. */
+	async reorder() {
 		if (this.#issues.length < 2 || this.#wheel.isSpinning) {
+			this.#updateOrderPicker();
 			return;
 		}
 		this.#lockControls();
-		this.#issues = shuffled(this.#issues);
+		this.#issues = this.#effectiveOrder.sort(this.#issues);
 		this.#winnerIndex = null;
 		this.#captionContents = this.#buildCaptionContents();
 		this.#issueCaption.showPrompt(this.#messages.prompt);
@@ -200,7 +200,7 @@ export class IssueWheelController {
 		this.#colorsToggle.setInteractive(false);
 		this.#numbersToggle.setInteractive(false);
 		this.#sourcePicker.setInteractive(false);
-		this.#shuffleButton.setInteractive(false);
+		this.#orderPicker.setInteractive(false);
 		this.#accountPanel.setInteractive(false);
 	}
 
@@ -211,7 +211,7 @@ export class IssueWheelController {
 		this.#colorsToggle.setInteractive(true);
 		this.#numbersToggle.setInteractive(true);
 		this.#sourcePicker.setInteractive(true);
-		this.#updateShuffleButton();
+		this.#updateOrderPicker();
 		this.#accountPanel.setInteractive(true);
 	}
 
@@ -238,13 +238,27 @@ export class IssueWheelController {
 		this.#zoomToggleButton.setZoomed(this.#wheel.isZoomed);
 	}
 
-	/** Shuffling needs at least two issues to change anything. */
-	#updateShuffleButton() {
-		this.#shuffleButton.setInteractive(this.#issues.length > 1);
+	/** The chosen order, or Random when it needs what the issues do not have, e.g. labels. */
+	get #effectiveOrder() {
+		return this.#orderFor(this.#issues);
+	}
+
+	#orderFor(issues) {
+		const chosenOrder = findIssueOrder(this.#orderId);
+		return chosenOrder.appliesTo(issues) ? chosenOrder : RANDOM_ORDER;
+	}
+
+	/** Reordering needs at least two issues to change anything; shuffling again only means something for the random order. */
+	#updateOrderPicker() {
+		const order = this.#effectiveOrder;
+		this.#orderPicker.setAvailableOrders(ISSUE_ORDERS.filter((candidate) => candidate.appliesTo(this.#issues)).map(({ id }) => id));
+		this.#orderPicker.setSelected(order.id);
+		this.#orderPicker.setShuffleAvailable(order === RANDOM_ORDER);
+		this.#orderPicker.setInteractive(this.#issues.length > 1);
 	}
 
 	#showIssues(issues, messages) {
-		this.#issues = issues;
+		this.#issues = this.#orderFor(issues).sort(issues);
 		this.#messages = messages;
 		this.#winnerIndex = null;
 		this.#captionContents = this.#buildCaptionContents();
@@ -255,7 +269,7 @@ export class IssueWheelController {
 			this.#issueCaption.clear();
 		}
 		this.#updateZoomToggleButton();
-		this.#updateShuffleButton();
+		this.#updateOrderPicker();
 		this.#resultPanel.setSpinEnabled(issues.length > 0);
 		this.#resultPanel.setMessage(issues.length > 0 ? messages.count(issues.length) : messages.none);
 	}
@@ -272,9 +286,19 @@ export class IssueWheelController {
 		}
 	}
 
+	/** The label's color when the order groups by label and the issue has one, otherwise the repository's; null when the colors are off. */
+	#colorFor(issue, colorsByLabel) {
+		if (!this.#colorsEnabled) {
+			return null;
+		}
+		const label = colorsByLabel ? primaryLabel(issue) : null;
+		return label?.color ?? this.#colorPalette.colorFor(issue.repositoryName);
+	}
+
 	#buildCaptionContents() {
+		const colorsByLabel = this.#effectiveOrder.colorsByLabel === true;
 		return this.#issues.map((issue) => ({
-			color: this.#colorsEnabled ? this.#colorPalette.colorFor(issue.repositoryName) : null,
+			color: this.#colorFor(issue, colorsByLabel),
 			repositoryName: issue.repositoryName,
 			issueNumber: issue.number,
 			title: issue.title,

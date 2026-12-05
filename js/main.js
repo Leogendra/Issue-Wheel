@@ -2,10 +2,12 @@ import { Wheel } from "./wheel/Wheel.js";
 import { DEFAULT_WHEEL_TILT } from "./wheel/wheelConfig.js";
 import { GitHubClient } from "./github/GitHubClient.js";
 import { ISSUE_SOURCES, IssueSourceFactory } from "./github/sources/issueSources.js";
+import { ISSUE_ORDERS, RANDOM_ORDER } from "./issues/issueOrders.js";
 import { TickSound } from "./audio/TickSound.js";
 import { RepositoryColorPalette } from "./colors/RepositoryColorPalette.js";
 import { ColorPreferenceStorage } from "./storage/ColorPreferenceStorage.js";
 import { NumberPreferenceStorage } from "./storage/NumberPreferenceStorage.js";
+import { OrderPreferenceStorage } from "./storage/OrderPreferenceStorage.js";
 import { SoundPreferenceStorage } from "./storage/SoundPreferenceStorage.js";
 import { TiltPreferenceStorage } from "./storage/TiltPreferenceStorage.js";
 import { TokenStorage } from "./storage/TokenStorage.js";
@@ -15,7 +17,7 @@ import { NumbersToggle } from "./ui/NumbersToggle.js";
 import { IssueCaption } from "./ui/IssueCaption.js";
 import { ResultPanel } from "./ui/ResultPanel.js";
 import { SoundToggle } from "./ui/SoundToggle.js";
-import { ShuffleButton } from "./ui/ShuffleButton.js";
+import { IssueOrderPicker } from "./ui/IssueOrderPicker.js";
 import { SourcePicker } from "./ui/SourcePicker.js";
 import { TiltSlider } from "./ui/TiltSlider.js";
 import { ZoomToggleButton } from "./ui/ZoomToggleButton.js";
@@ -35,6 +37,9 @@ const numberPreferenceStorage = new NumberPreferenceStorage();
 const sourcePicker = new SourcePicker();
 sourcePicker.setSources(ISSUE_SOURCES);
 const issueSourceFactory = new IssueSourceFactory();
+const orderPicker = new IssueOrderPicker();
+orderPicker.setOrders(ISSUE_ORDERS);
+const orderPreferenceStorage = new OrderPreferenceStorage();
 
 const controller = new IssueWheelController({
 	wheel,
@@ -48,7 +53,7 @@ const controller = new IssueWheelController({
 	colorsToggle,
 	numbersToggle,
 	sourcePicker,
-	shuffleButton: new ShuffleButton(),
+	orderPicker,
 	createIssueSource: (token) => issueSourceFactory.create(sourcePicker.selectedId, token, () => sourcePicker.selectedChoiceId),
 	fetchLogin: async (token) => (await new GitHubClient(token).getJson("/user")).login,
 });
@@ -73,6 +78,12 @@ controller.setNumbersEnabled(numbersEnabled);
 numbersToggle.onToggled((isEnabled) => {
 	controller.setNumbersEnabled(isEnabled);
 	numberPreferenceStorage.saveEnabled(isEnabled);
+});
+
+controller.setOrder(orderPreferenceStorage.loadOrderId() ?? RANDOM_ORDER.id);
+orderPicker.onChanged((orderId) => {
+	controller.setOrder(orderId);
+	orderPreferenceStorage.saveOrderId(orderId);
 });
 
 const tiltSlider = new TiltSlider();

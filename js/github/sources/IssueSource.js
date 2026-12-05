@@ -4,6 +4,8 @@
  * @property {string} title
  * @property {string} repositoryName
  * @property {string} url
+ * @property {number | null} createdAt milliseconds since the epoch; null when the entry is not an issue
+ * @property {{ name: string, color: string }[]} labels `color` is a CSS color, e.g. "#d73a4a"
  */
 
 /**

@@ -108,6 +108,11 @@
 	font-size: .95rem;
 }
 
+/* Beside a list, the button only holds an icon: it keeps its own width instead of sharing the row. */
+.source-picker .secondary-button.shuffle-button {
+	flex: none;
+}
+
 .source-picker .secondary-button svg {
 	flex: none;
 	width: 18px;
