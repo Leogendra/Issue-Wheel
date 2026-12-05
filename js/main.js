@@ -6,6 +6,7 @@ import { ISSUE_ORDERS, RANDOM_ORDER } from "./issues/issueOrders.js";
 import { TickSound } from "./audio/TickSound.js";
 import { RepositoryColorPalette } from "./colors/RepositoryColorPalette.js";
 import { ColorPreferenceStorage } from "./storage/ColorPreferenceStorage.js";
+import { LabelPreferenceStorage } from "./storage/LabelPreferenceStorage.js";
 import { NumberPreferenceStorage } from "./storage/NumberPreferenceStorage.js";
 import { OrderPreferenceStorage } from "./storage/OrderPreferenceStorage.js";
 import { SoundPreferenceStorage } from "./storage/SoundPreferenceStorage.js";
@@ -13,6 +14,7 @@ import { TiltPreferenceStorage } from "./storage/TiltPreferenceStorage.js";
 import { TokenStorage } from "./storage/TokenStorage.js";
 import { AccountPanel } from "./ui/AccountPanel.js";
 import { ColorsToggle } from "./ui/ColorsToggle.js";
+import { LabelsToggle } from "./ui/LabelsToggle.js";
 import { NumbersToggle } from "./ui/NumbersToggle.js";
 import { IssueCaption } from "./ui/IssueCaption.js";
 import { ResultPanel } from "./ui/ResultPanel.js";
@@ -34,6 +36,8 @@ const colorsToggle = new ColorsToggle();
 const colorPreferenceStorage = new ColorPreferenceStorage();
 const numbersToggle = new NumbersToggle();
 const numberPreferenceStorage = new NumberPreferenceStorage();
+const labelsToggle = new LabelsToggle();
+const labelPreferenceStorage = new LabelPreferenceStorage();
 const sourcePicker = new SourcePicker();
 sourcePicker.setSources(ISSUE_SOURCES);
 const issueSourceFactory = new IssueSourceFactory();
@@ -52,6 +56,7 @@ const controller = new IssueWheelController({
 	colorPalette: new RepositoryColorPalette(),
 	colorsToggle,
 	numbersToggle,
+	labelsToggle,
 	sourcePicker,
 	orderPicker,
 	createIssueSource: (token) => issueSourceFactory.create(sourcePicker.selectedId, token, () => sourcePicker.selectedChoiceId),
@@ -78,6 +83,14 @@ controller.setNumbersEnabled(numbersEnabled);
 numbersToggle.onToggled((isEnabled) => {
 	controller.setNumbersEnabled(isEnabled);
 	numberPreferenceStorage.saveEnabled(isEnabled);
+});
+
+const labelsEnabled = labelPreferenceStorage.loadEnabled();
+labelsToggle.setEnabled(labelsEnabled);
+controller.setLabelsEnabled(labelsEnabled);
+labelsToggle.onToggled((isEnabled) => {
+	controller.setLabelsEnabled(isEnabled);
+	labelPreferenceStorage.saveEnabled(isEnabled);
 });
 
 controller.setOrder(orderPreferenceStorage.loadOrderId() ?? RANDOM_ORDER.id);

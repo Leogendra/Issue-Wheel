@@ -40,7 +40,7 @@ export const ISSUE_ORDERS = [
 	RANDOM_ORDER,
 	{
 		id: "title",
-		label: "A→Z",
+		label: "Alphabetical",
 		appliesTo: () => true,
 		sort: (issues) => issues.toSorted((first, second) => first.title.localeCompare(second.title)),
 	},
@@ -52,13 +52,13 @@ export const ISSUE_ORDERS = [
 	},
 	{
 		id: "created",
-		label: "Created (oldest first)",
+		label: "Date created",
 		appliesTo: (issues) => issues.every(({ createdAt }) => createdAt !== null),
 		sort: (issues) => issues.toSorted((first, second) => first.createdAt - second.createdAt),
 	},
 	{
 		id: "label",
-		label: "Label (bug first)",
+		label: "Label",
 		appliesTo: (issues) => issues.some(({ labels }) => labels.length > 0),
 		sort: (issues) => issues.toSorted(compareByPrimaryLabel),
 		colorsByLabel: true,

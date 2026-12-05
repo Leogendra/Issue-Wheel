@@ -1,6 +1,6 @@
-/** @typedef {{ color: string | null, repositoryName: string, issueNumber: number | null, title: string }} CaptionContent */
+/** @typedef {{ color: string | null, repositoryName: string, issueNumber: number | null, labelNames: string[], title: string }} CaptionContent */
 
-/** The block under the wheel naming the issue under the pointer (colored dot, repository and issue number, full title), then the winner. */
+/** The block under the wheel naming the issue under the pointer (colored dot, repository, issue number and labels, full title), then the winner. */
 export class IssueCaption {
 	#element = document.querySelector("#caption");
 	#swatchElement = document.querySelector("#caption-swatch");
@@ -39,7 +39,19 @@ export class IssueCaption {
 		this.#element.classList.remove("is-prompt");
 		this.#swatchElement.hidden = content.color === null;
 		this.#swatchElement.style.backgroundColor = content.color ?? "";
-		this.#repositoryElement.textContent = content.issueNumber === null ? content.repositoryName : `${content.repositoryName} #${content.issueNumber}`;
+		this.#repositoryElement.textContent = this.#formatReference(content);
 		this.#titleElement.textContent = content.title;
+	}
+
+	/** "repository #12 [bug, ui]": the number and the labels are only there when the issue has them. */
+	#formatReference({ repositoryName, issueNumber, labelNames }) {
+		const parts = [repositoryName];
+		if (issueNumber !== null) {
+			parts.push(`#${issueNumber}`);
+		}
+		if (labelNames.length > 0) {
+			parts.push(`[${labelNames.join(", ")}]`);
+		}
+		return parts.join(" ");
 	}
 }

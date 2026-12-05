@@ -5,8 +5,17 @@ import { primaryLabel } from "../issues/primaryLabel.js";
 const NEUTRAL_COLOR = "#7b8294";
 const UNAUTHORIZED_STATUS = 401;
 
-function formatIssueLabel(issue, showNumber) {
-	return showNumber && issue.number !== null ? `#${issue.number} ${issue.title}` : issue.title;
+/** The text of a segment: "#12 [bug, ui] Title", each part left out when its option is off or the issue has nothing to show. */
+function formatIssueLabel(issue, { showNumber, showLabels }) {
+	const parts = [];
+	if (showNumber && issue.number !== null) {
+		parts.push(`#${issue.number}`);
+	}
+	if (showLabels && issue.labels.length > 0) {
+		parts.push(`[${issue.labels.map(({ name }) => name).join(", ")}]`);
+	}
+	parts.push(issue.title);
+	return parts.join(" ");
 }
 
 /** Tells the user why GitHub did not accept the token: a refused token is theirs to fix, anything else is not. */
@@ -29,6 +38,7 @@ export class IssueWheelController {
 	#colorPalette;
 	#colorsToggle;
 	#numbersToggle;
+	#labelsToggle;
 	#sourcePicker;
 	#orderPicker;
 	#createIssueSource;
@@ -40,12 +50,13 @@ export class IssueWheelController {
 	#winnerIndex = null;
 	#colorsEnabled = true;
 	#numbersEnabled = true;
+	#labelsEnabled = false;
 
 	/**
 	 * `createIssueSource(token)` returns the IssueSource feeding the wheel, the one currently chosen in the source picker.
 	 * `fetchLogin(token)` resolves with the login of the token's owner, and rejects when GitHub does not accept the token.
 	 */
-	constructor({ wheel, resultPanel, issueCaption, zoomToggleButton, accountPanel, tokenStorage, tickSound, colorPalette, colorsToggle, numbersToggle, sourcePicker, orderPicker, createIssueSource, fetchLogin }) {
+	constructor({ wheel, resultPanel, issueCaption, zoomToggleButton, accountPanel, tokenStorage, tickSound, colorPalette, colorsToggle, numbersToggle, labelsToggle, sourcePicker, orderPicker, createIssueSource, fetchLogin }) {
 		this.#wheel = wheel;
 		this.#resultPanel = resultPanel;
 		this.#issueCaption = issueCaption;
@@ -56,6 +67,7 @@ export class IssueWheelController {
 		this.#colorPalette = colorPalette;
 		this.#colorsToggle = colorsToggle;
 		this.#numbersToggle = numbersToggle;
+		this.#labelsToggle = labelsToggle;
 		this.#sourcePicker = sourcePicker;
 		this.#orderPicker = orderPicker;
 		this.#createIssueSource = createIssueSource;
@@ -199,6 +211,7 @@ export class IssueWheelController {
 		this.#zoomToggleButton.setInteractive(false);
 		this.#colorsToggle.setInteractive(false);
 		this.#numbersToggle.setInteractive(false);
+		this.#labelsToggle.setInteractive(false);
 		this.#sourcePicker.setInteractive(false);
 		this.#orderPicker.setInteractive(false);
 		this.#accountPanel.setInteractive(false);
@@ -210,6 +223,7 @@ export class IssueWheelController {
 		this.#updateZoomToggleButton();
 		this.#colorsToggle.setInteractive(true);
 		this.#numbersToggle.setInteractive(true);
+		this.#labelsToggle.setInteractive(true);
 		this.#sourcePicker.setInteractive(true);
 		this.#updateOrderPicker();
 		this.#accountPanel.setInteractive(true);
@@ -229,6 +243,12 @@ export class IssueWheelController {
 	/** Turning the numbers off removes the "#12" in front of the wheel's labels, not from the caption; the zoom and the winner are kept. */
 	setNumbersEnabled(isEnabled) {
 		this.#numbersEnabled = isEnabled;
+		this.#restyleIssues();
+	}
+
+	/** Turning the labels on adds the issue's GitHub labels, e.g. "[bug, ui]", after the number on the wheel and in the caption; the zoom and the winner are kept. */
+	setLabelsEnabled(isEnabled) {
+		this.#labelsEnabled = isEnabled;
 		this.#restyleIssues();
 	}
 
@@ -306,13 +326,14 @@ export class IssueWheelController {
 			color: this.#colorFor(issue, colorsByLabel),
 			repositoryName: issue.repositoryName,
 			issueNumber: issue.number,
+			labelNames: this.#labelsEnabled ? issue.labels.map(({ name }) => name) : [],
 			title: issue.title,
 		}));
 	}
 
 	#buildWheelItems() {
 		return this.#issues.map((issue, index) => ({
-			label: formatIssueLabel(issue, this.#numbersEnabled),
+			label: formatIssueLabel(issue, { showNumber: this.#numbersEnabled, showLabels: this.#labelsEnabled }),
 			color: this.#captionContents[index].color ?? NEUTRAL_COLOR,
 		}));
 	}
