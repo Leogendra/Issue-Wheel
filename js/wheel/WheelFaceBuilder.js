@@ -7,6 +7,13 @@ import { WHEEL_RADIUS, HUB_RADIUS, WHEEL_DEPTH, COLOR_BAND_INNER_RADIUS, COLOR_B
 const BEVEL_THICKNESS = 0.03;
 const COLOR_BAND_ELEVATION = 0.035;
 const LABEL_ELEVATION = 0.045;
+const HEX_WITH_ALPHA = /^(#[0-9a-f]{6})([0-9a-f]{2})$/i;
+
+/** Splits "#rrggbbaa" into its "#rrggbb" and its alpha from 0 to 1, as three.js ignores the alpha digits; any other color is opaque. */
+function splitHexAlpha(color) {
+	const match = HEX_WITH_ALPHA.exec(color);
+	return match ? { rgb: match[1], alpha: parseInt(match[2], 16) / 255 } : { rgb: color, alpha: 1 };
+}
 
 /** Builds the 3D face of the wheel (one metal segment, color band and label per item) and disposes of it. */
 export class WheelFaceBuilder {
@@ -79,7 +86,8 @@ export class WheelFaceBuilder {
 
 	#getColorBandMaterial(color) {
 		if (!this.#colorBandMaterials.has(color)) {
-			this.#colorBandMaterials.set(color, new THREE.MeshStandardMaterial({ color, roughness: 0.5, metalness: 0.1 }));
+			const { rgb, alpha } = splitHexAlpha(color);
+			this.#colorBandMaterials.set(color, new THREE.MeshStandardMaterial({ color: rgb, opacity: alpha, transparent: alpha < 1, roughness: 0.5, metalness: 0.1 }));
 		}
 		return this.#colorBandMaterials.get(color);
 	}

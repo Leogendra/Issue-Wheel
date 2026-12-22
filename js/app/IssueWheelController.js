@@ -4,7 +4,7 @@ import { ISSUE_ORDERS, RANDOM_ORDER, findIssueOrder } from "../issues/issueOrder
 import { primaryLabel } from "../issues/primaryLabel.js";
 import { CLOCKWISE_ROTATION_ID } from "../wheel/rotationDirections.js";
 
-const NEUTRAL_COLOR = "#7b8294";
+const NEUTRAL_COLOR = "#7b829400";
 const UNAUTHORIZED_STATUS = 401;
 
 /** The text of a segment: "#12 [bug, ui] Title", each part left out when its option is off or the issue has nothing to show. */
@@ -334,13 +334,15 @@ export class IssueWheelController {
 		}
 	}
 
-	/** The label's color when the colors stand for labels and the issue has one, otherwise the repository's; null when the colors are off. */
+	/** The primary label's color when the colors stand for labels, the repository's otherwise; null when the colors are off or the issue has no label to stand for. */
 	#colorFor(issue) {
 		if (!this.#colorsEnabled) {
 			return null;
 		}
-		const label = this.#colorSourceId === LABEL_COLOR_SOURCE_ID ? primaryLabel(issue) : null;
-		return label?.color ?? this.#colorPalette.colorFor(issue.repositoryName);
+		if (this.#colorSourceId === LABEL_COLOR_SOURCE_ID) {
+			return primaryLabel(issue)?.color ?? null;
+		}
+		return this.#colorPalette.colorFor(issue.repositoryName);
 	}
 
 	#buildCaptionContents() {
