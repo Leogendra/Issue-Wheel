@@ -1,7 +1,7 @@
 import { GitHubApiError } from "../github/GitHubApiError.js";
 import { LABEL_COLOR_SOURCE_ID, REPOSITORY_COLOR_SOURCE_ID } from "../colors/colorSources.js";
 import { ISSUE_ORDERS, RANDOM_ORDER, findIssueOrder } from "../issues/issueOrders.js";
-import { primaryLabel } from "../issues/primaryLabel.js";
+import { labelColor, primaryLabel } from "../issues/primaryLabel.js";
 import { CLOCKWISE_ROTATION_ID } from "../wheel/rotationDirections.js";
 
 const NEUTRAL_COLOR = "#7b829400";
@@ -341,7 +341,8 @@ export class IssueWheelController {
 			return null;
 		}
 		if (this.#colorSourceId === LABEL_COLOR_SOURCE_ID) {
-			return primaryLabel(issue)?.color ?? null;
+			const label = primaryLabel(issue);
+			return label === null ? null : labelColor(label);
 		}
 		return this.#colorPalette.colorFor(issue.repositoryName);
 	}
