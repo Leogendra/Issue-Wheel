@@ -1,4 +1,8 @@
-import { isPriorityLabel, primaryLabel } from "./primaryLabel.js";
+import { colorComponents } from "../colors/colorComponents.js";
+import { isPriorityLabel, labelColor, primaryLabel } from "./primaryLabel.js";
+
+// Below this chroma a label reads as gray, and its hue is meaningless.
+const GRAY_CHROMA = 0.1;
 
 /** Returns a copy of `items` in a random order (Fisher–Yates), every order being equally likely. */
 function shuffled(items) {
@@ -10,7 +14,22 @@ function shuffled(items) {
 	return copy;
 }
 
-/** Issues without a label come last, the "bug" label first, the others by name. */
+/** Colors by hue, from red round to magenta, then the grays from dark to light; same hue, darker first. */
+function compareColors(firstColor, secondColor) {
+	const first = colorComponents(firstColor);
+	const second = colorComponents(secondColor);
+	const firstIsGray = first.chroma < GRAY_CHROMA;
+	const secondIsGray = second.chroma < GRAY_CHROMA;
+	if (firstIsGray !== secondIsGray) {
+		return Number(firstIsGray) - Number(secondIsGray);
+	}
+	if (firstIsGray) {
+		return first.lightness - second.lightness;
+	}
+	return first.hue - second.hue || first.lightness - second.lightness;
+}
+
+/** Issues without a label come last, the "bug" label first, the others by color, then by name so that two labels of one color stay apart. */
 function compareByPrimaryLabel(first, second) {
 	const firstLabel = primaryLabel(first);
 	const secondLabel = primaryLabel(second);
@@ -20,7 +39,7 @@ function compareByPrimaryLabel(first, second) {
 	if (isPriorityLabel(firstLabel) || isPriorityLabel(secondLabel)) {
 		return Number(isPriorityLabel(secondLabel)) - Number(isPriorityLabel(firstLabel));
 	}
-	return firstLabel.name.localeCompare(secondLabel.name);
+	return compareColors(labelColor(firstLabel), labelColor(secondLabel)) || firstLabel.name.localeCompare(secondLabel.name);
 }
 
 /** Repositories A to Z; inside one, by issue number, or by title when the entries have none (e.g. the "Repositories" route). */

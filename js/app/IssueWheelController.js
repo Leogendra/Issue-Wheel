@@ -1,10 +1,10 @@
 import { GitHubApiError } from "../github/GitHubApiError.js";
 import { LABEL_COLOR_SOURCE_ID, REPOSITORY_COLOR_SOURCE_ID } from "../colors/colorSources.js";
 import { ISSUE_ORDERS, RANDOM_ORDER, findIssueOrder } from "../issues/issueOrders.js";
-import { primaryLabel } from "../issues/primaryLabel.js";
+import { labelColor, primaryLabel } from "../issues/primaryLabel.js";
 import { CLOCKWISE_ROTATION_ID } from "../wheel/rotationDirections.js";
 
-const NEUTRAL_COLOR = "#7b8294";
+const NEUTRAL_COLOR = "#7b829400";
 const UNAUTHORIZED_STATUS = 401;
 
 /** The text of a segment: "#12 [bug, ui] Title", each part left out when its option is off or the issue has nothing to show. */
@@ -81,6 +81,7 @@ export class IssueWheelController {
 		this.#fetchLogin = fetchLogin;
 		wheel.onSegmentChanged((index) => this.#handleSegmentChanged(index));
 		wheel.onSegmentHovered((index) => this.#handleSegmentHovered(index));
+		wheel.onSegmentClicked((index) => this.#openIssue(index));
 		zoomToggleButton.onToggled((isZoomed) => this.setZoomed(isZoomed));
 		orderPicker.onShuffleRequested(() => this.reorder());
 		this.#updateZoomToggleButton();
@@ -246,7 +247,7 @@ export class IssueWheelController {
 		this.#updateZoomToggleButton();
 	}
 
-	/** Turning the colors off paints every segment in one neutral color and hides the caption's dot; the zoom and the winner are kept. */
+	/** Turning the colors off leaves every segment without a color band and hides the caption's dot; the zoom and the winner are kept. */
 	setColorsEnabled(isEnabled) {
 		this.#colorsEnabled = isEnabled;
 		this.#restyleIssues();
@@ -334,13 +335,16 @@ export class IssueWheelController {
 		}
 	}
 
-	/** The label's color when the colors stand for labels and the issue has one, otherwise the repository's; null when the colors are off. */
+	/** The primary label's color when the colors stand for labels, the repository's otherwise; null when the colors are off or the issue has no label to stand for. */
 	#colorFor(issue) {
 		if (!this.#colorsEnabled) {
 			return null;
 		}
-		const label = this.#colorSourceId === LABEL_COLOR_SOURCE_ID ? primaryLabel(issue) : null;
-		return label?.color ?? this.#colorPalette.colorFor(issue.repositoryName);
+		if (this.#colorSourceId === LABEL_COLOR_SOURCE_ID) {
+			const label = primaryLabel(issue);
+			return label === null ? null : labelColor(label);
+		}
+		return this.#colorPalette.colorFor(issue.repositoryName);
 	}
 
 	#buildCaptionContents() {
@@ -356,7 +360,7 @@ export class IssueWheelController {
 	#buildWheelItems() {
 		return this.#issues.map((issue, index) => ({
 			label: formatIssueLabel(issue, { showNumber: this.#numbersEnabled, showLabels: this.#labelsEnabled }),
-			color: this.#captionContents[index].color ?? NEUTRAL_COLOR,
+			color: this.#colorsEnabled ? (this.#captionContents[index].color ?? NEUTRAL_COLOR) : null,
 		}));
 	}
 
@@ -372,6 +376,11 @@ export class IssueWheelController {
 		} else {
 			this.#issueCaption.show(this.#captionContents[index]);
 		}
+	}
+
+	/** Opens the issue on GitHub in a new tab, which cannot reach back to this page. */
+	#openIssue(index) {
+		window.open(this.#issues[index].url, "_blank", "noopener");
 	}
 
 	/** The winner once the wheel has stopped on one, otherwise the hint to spin it. */
