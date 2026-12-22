@@ -9,6 +9,7 @@ Serve the folder with any static server (ES modules do not work from `file://`),
 
 1. Open the page. Without a saved token, a two-step guide opens: create the token on GitHub (the link pre-fills its note and `repo` scope), then paste it and click "Connect and load my issues". The token is stored in your browser's `localStorage` and only sent to `https://api.github.com`.
 2. Click "Spin the wheel" to pick an issue.
+3. Click a segment to open its issue on GitHub in a new tab.
 
 ## Settings
 

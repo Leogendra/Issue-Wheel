@@ -3,6 +3,7 @@ import { WheelFaceBuilder } from "./WheelFaceBuilder.js";
 import { PegRing } from "./PegRing.js";
 import { Flapper } from "./Flapper.js";
 import { WinnerOutline } from "./WinnerOutline.js";
+import { HoverHighlight } from "./HoverHighlight.js";
 import { CameraRig } from "./CameraRig.js";
 import { SegmentPicker } from "./SegmentPicker.js";
 import { findSegmentAtPointer } from "./pointer.js";
@@ -10,6 +11,7 @@ import { animateSpin, animateWhirl, prefersReducedMotion } from "./spin.js";
 import { DEFAULT_WHEEL_TILT } from "./wheelConfig.js";
 
 const NO_SEGMENT = -1;
+const ON_SEGMENT_CLASS = "is-on-segment";
 const MAX_FRAME_SECONDS = 0.05;
 // Share of the spin spent in overview, then travelling to the close-up; the rest of the spin stays in close-up.
 const ZOOM_START_PROGRESS = 0.2;
@@ -34,17 +36,21 @@ export class Wheel {
 	#pegRing = new PegRing();
 	#flapper = new Flapper();
 	#winnerOutline = new WinnerOutline();
+	#hoverHighlight = new HoverHighlight();
 	#wheelGroup = null;
 	#items = [];
 	#angle = 0;
 	#winnerIndex = NO_SEGMENT;
 	#pointedIndex = NO_SEGMENT;
 	#hoveredIndex = NO_SEGMENT;
+	#hoveredIndexBeforePress = NO_SEGMENT;
+	#pressPointerType = null;
 	#isSpinning = false;
 	#isClockwise = false;
 	#segmentPicker;
 	#segmentChangedHandlers = [];
 	#segmentHoveredHandlers = [];
+	#segmentClickedHandlers = [];
 	#lastFrameTime = null;
 	#spinStartCloseUp = 0;
 	#restCloseUpTarget = 0;
@@ -82,7 +88,7 @@ export class Wheel {
 	setItems(items) {
 		this.#items = [...items];
 		this.#winnerIndex = NO_SEGMENT;
-		this.#hoveredIndex = NO_SEGMENT;
+		this.#clearHover();
 		this.#winnerOutline.hide();
 		this.#cameraRig.setSegmentCount(this.#items.length);
 		this.#restCloseUpTarget = 0;
@@ -100,6 +106,7 @@ export class Wheel {
 		if (this.#winnerIndex !== NO_SEGMENT) {
 			this.#winnerOutline.show(this.#winnerIndex, this.#items.length);
 		}
+		this.#showHoverHighlight();
 	}
 
 	/** Moves the camera to the close-up around the flapper, or back to the overview of the whole wheel; ignored while spinning. */
@@ -134,6 +141,14 @@ export class Wheel {
 		this.#segmentHoveredHandlers.push(handler);
 	}
 
+	/**
+	 * Registers a handler called with the index of a clicked segment. A first touch only hovers the segment; touching it again
+	 * clicks it, as does a single touch on the winner. Ignored while the wheel moves.
+	 */
+	onSegmentClicked(handler) {
+		this.#segmentClickedHandlers.push(handler);
+	}
+
 	/** Spins the wheel and resolves with the index of the picked item, or null when there is nothing to pick. */
 	async spin() {
 		if (this.#isSpinning || this.#items.length === 0) {
@@ -141,7 +156,7 @@ export class Wheel {
 		}
 		this.#isSpinning = true;
 		this.#winnerIndex = NO_SEGMENT;
-		this.#hoveredIndex = NO_SEGMENT;
+		this.#clearHover();
 		this.#winnerOutline.hide();
 		this.#pointedIndex = findSegmentAtPointer(this.#angle, this.#items.length);
 		this.#spinStartCloseUp = this.#cameraRig.closeUpAmount;
@@ -163,7 +178,7 @@ export class Wheel {
 			return;
 		}
 		this.#winnerIndex = NO_SEGMENT;
-		this.#hoveredIndex = NO_SEGMENT;
+		this.#clearHover();
 		this.#winnerOutline.hide();
 		if (prefersReducedMotion) {
 			this.restyleItems(items);
@@ -197,8 +212,14 @@ export class Wheel {
 	/** The canvas lets pointer events through, so they are listened to on the frame, the part of the page the wheel is drawn over. */
 	#listenToPointer() {
 		this.#frameElement.addEventListener("pointermove", (event) => this.#hoverAt(event));
-		this.#frameElement.addEventListener("pointerdown", (event) => this.#hoverAt(event));
+		this.#frameElement.addEventListener("pointerdown", (event) => {
+			this.#pressPointerType = event.pointerType;
+			this.#hoveredIndexBeforePress = this.#hoveredIndex;
+			this.#hoverAt(event);
+		});
+		this.#frameElement.addEventListener("click", (event) => this.#clickAt(event));
 		this.#frameElement.addEventListener("pointerleave", (event) => {
+			this.#frameElement.classList.remove(ON_SEGMENT_CLASS);
 			// A finger always leaves the frame when it is lifted: its segment has to stay shown.
 			if (event.pointerType === "mouse") {
 				this.#setHoveredIndex(NO_SEGMENT);
@@ -206,12 +227,32 @@ export class Wheel {
 		});
 	}
 
-	#hoverAt({ clientX, clientY }) {
+	/** The index of the segment under the screen point, or NO_SEGMENT when it is off the wheel or the wheel moves. */
+	#pickAt(clientX, clientY) {
 		if (this.#isSpinning || this.#items.length === 0) {
+			return NO_SEGMENT;
+		}
+		return this.#segmentPicker.pick(clientX, clientY, this.#wheelGroup, this.#items.length) ?? NO_SEGMENT;
+	}
+
+	#hoverAt({ clientX, clientY }) {
+		const index = this.#pickAt(clientX, clientY);
+		this.#frameElement.classList.toggle(ON_SEGMENT_CLASS, index !== NO_SEGMENT);
+		if (!this.#isSpinning) {
+			this.#setHoveredIndex(index);
+		}
+	}
+
+	/** A touch clicks only the segment the caption already names: the one touched before, or the winner. */
+	#clickAt({ clientX, clientY }) {
+		const index = this.#pickAt(clientX, clientY);
+		if (index === NO_SEGMENT) {
 			return;
 		}
-		const index = this.#segmentPicker.pick(clientX, clientY, this.#wheelGroup, this.#items.length);
-		this.#setHoveredIndex(index ?? NO_SEGMENT);
+		const isAlreadyNamed = index === this.#hoveredIndexBeforePress || index === this.#winnerIndex;
+		if (this.#pressPointerType !== "touch" || isAlreadyNamed) {
+			this.#segmentClickedHandlers.forEach((handler) => handler(index));
+		}
 	}
 
 	#setHoveredIndex(index) {
@@ -219,7 +260,22 @@ export class Wheel {
 			return;
 		}
 		this.#hoveredIndex = index;
+		this.#showHoverHighlight();
 		this.#segmentHoveredHandlers.forEach((handler) => handler(index === NO_SEGMENT ? null : index));
+	}
+
+	/** Forgets the hovered segment without telling the handlers, because the wheel is about to move or be rebuilt. */
+	#clearHover() {
+		this.#hoveredIndex = NO_SEGMENT;
+		this.#showHoverHighlight();
+	}
+
+	#showHoverHighlight() {
+		if (this.#hoveredIndex === NO_SEGMENT) {
+			this.#hoverHighlight.hide();
+		} else {
+			this.#hoverHighlight.show(this.#hoveredIndex, this.#items.length);
+		}
 	}
 
 	#buildWheel() {
@@ -231,7 +287,7 @@ export class Wheel {
 
 		const wheelGroup = this.#faceBuilder.build(this.#items);
 		if (this.#items.length > 0) {
-			wheelGroup.add(this.#pegRing.create(this.#items.length), this.#winnerOutline.create());
+			wheelGroup.add(this.#pegRing.create(this.#items.length), this.#winnerOutline.create(), this.#hoverHighlight.create());
 		}
 		this.#wheelGroup = wheelGroup;
 		this.#tiltGroup.add(wheelGroup);
@@ -292,6 +348,7 @@ export class Wheel {
 		}
 		this.#flapper.update(deltaSeconds, this.#angle, this.#items.length, this.#isClockwise);
 		this.#winnerOutline.update(deltaSeconds);
+		this.#hoverHighlight.update(deltaSeconds);
 		if (!this.#isSpinning) {
 			this.#cameraRig.easeCloseUpTowards(this.#restCloseUpTarget, deltaSeconds);
 		}

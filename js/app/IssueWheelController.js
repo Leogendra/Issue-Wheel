@@ -81,6 +81,7 @@ export class IssueWheelController {
 		this.#fetchLogin = fetchLogin;
 		wheel.onSegmentChanged((index) => this.#handleSegmentChanged(index));
 		wheel.onSegmentHovered((index) => this.#handleSegmentHovered(index));
+		wheel.onSegmentClicked((index) => this.#openIssue(index));
 		zoomToggleButton.onToggled((isZoomed) => this.setZoomed(isZoomed));
 		orderPicker.onShuffleRequested(() => this.reorder());
 		this.#updateZoomToggleButton();
@@ -374,6 +375,11 @@ export class IssueWheelController {
 		} else {
 			this.#issueCaption.show(this.#captionContents[index]);
 		}
+	}
+
+	/** Opens the issue on GitHub in a new tab, which cannot reach back to this page. */
+	#openIssue(index) {
+		window.open(this.#issues[index].url, "_blank", "noopener");
 	}
 
 	/** The winner once the wheel has stopped on one, otherwise the hint to spin it. */

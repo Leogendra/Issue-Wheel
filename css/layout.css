@@ -64,6 +64,10 @@ h1 {
 	height: 100%;
 }
 
+.stage.is-on-segment {
+	cursor: pointer;
+}
+
 @media (max-width: 900px) {
 	.stage {
 		height: auto;
