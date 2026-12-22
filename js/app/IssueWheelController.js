@@ -246,7 +246,7 @@ export class IssueWheelController {
 		this.#updateZoomToggleButton();
 	}
 
-	/** Turning the colors off paints every segment in one neutral color and hides the caption's dot; the zoom and the winner are kept. */
+	/** Turning the colors off leaves every segment without a color band and hides the caption's dot; the zoom and the winner are kept. */
 	setColorsEnabled(isEnabled) {
 		this.#colorsEnabled = isEnabled;
 		this.#restyleIssues();
@@ -358,7 +358,7 @@ export class IssueWheelController {
 	#buildWheelItems() {
 		return this.#issues.map((issue, index) => ({
 			label: formatIssueLabel(issue, { showNumber: this.#numbersEnabled, showLabels: this.#labelsEnabled }),
-			color: this.#captionContents[index].color ?? NEUTRAL_COLOR,
+			color: this.#colorsEnabled ? (this.#captionContents[index].color ?? NEUTRAL_COLOR) : null,
 		}));
 	}
 

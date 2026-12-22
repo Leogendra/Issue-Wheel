@@ -19,7 +19,7 @@ const OUTLINE_START_PROGRESS = 0.8;
 // The whirl is fastest halfway, which is when its new items replace the old ones.
 const WHIRL_SWAP_PROGRESS = 0.05;
 
-/** @typedef {{ label: string, color: string }} WheelItem The text of a segment and the CSS color of its band. */
+/** @typedef {{ label: string, color: string | null }} WheelItem The text of a segment and the CSS color of its band; without a color, the segment has no band. */
 
 /** A 3D wheel that only knows a list of items: it renders them and spins to pick one at random. */
 export class Wheel {

@@ -29,7 +29,7 @@ export class WheelFaceBuilder {
 		if (items.length === 0) {
 			wheelGroup.add(this.#createBlankFace());
 		} else {
-			const layout = computeWheelLayout(items.length);
+			const layout = computeWheelLayout(items.length, items.some(({ color }) => color !== null));
 			wheelGroup.add(...items.map((item, index) => this.#createSegment(item, index * layout.segmentAngle, layout)));
 		}
 		wheelGroup.add(this.#createBackDisc(), this.#createRim(), this.#createHubCap());
@@ -55,11 +55,11 @@ export class WheelFaceBuilder {
 
 	#createSegment(item, startAngle, layout) {
 		const group = new THREE.Group();
-		group.add(
-			this.#createMetalSector(startAngle, layout),
-			this.#createColorBand(item.color, startAngle, layout),
-			this.#createLabelPlane(item.label, startAngle + layout.segmentAngle / 2, layout),
-		);
+		group.add(this.#createMetalSector(startAngle, layout));
+		if (item.color !== null) {
+			group.add(this.#createColorBand(item.color, startAngle, layout));
+		}
+		group.add(this.#createLabelPlane(item.label, startAngle + layout.segmentAngle / 2, layout));
 		return group;
 	}
 
